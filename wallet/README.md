@@ -30,17 +30,17 @@ Settlements go to the mempool, and **Mine block** confirms them. The head shows 
 
 ## Verifier: stand-in or RISC Zero
 
-The verifier is part of the head's settle leaves (`covenants.use_verifier`), so it is fixed per bridge, and S checks
+The verifier is part of the head's settle leaves (`covenants.use_side_system`), so it is fixed per bridge, and S checks
 the proof in the head input's witness. Flipping the toggle or **Reset bridge** creates a new bridge on the same chain. L1
 wallets stay, off-chain balances start over, and the old bridge's head stays on L1.
 
 - **Stand-in** (default): the settle leaf checks an oracle signature over PI (`Bridge.proof_items`, `ledger.prove`).
   Settlement is instant.
 - **RISC Zero**: the leaves embed the compressed verifier of the current guest image
-  (`verifier_leaf.real_verifier`, cached in `bridge/zkproof/build/`: a few seconds with the cache, several minutes of
+  (`verifier_leaf.real_verifier`, cached in `rollup/zkproof/build/`: a few seconds with the cache, several minutes of
   full CPU without it). **Settle** proves the batch with `bridge-host prove` in a background thread, CPU only, and
   puts the receipt's witness items into S (`verifier_leaf.verifier`, `g.build_witness`, as
-  `zkproof/regtest_all_runs.proof_items`). Measured in this UI: 25 s for one deposit, 54 s for one transfer. The
+  `zkproof/regtest_one_batch.py`). Measured in this UI: 25 s for one deposit, 54 s for one transfer. The
   Operator card shows a timer, and Alice and Bob keep transacting meanwhile into the next batch, which builds on the
   batch being proven. A real S weighs about 310 kWU (310,620 WU for one deposit) and pays about 78k sats of fee at
   1 sat/vB. Two unconfirmed real settlements of one bridge exceed the mempool cluster limit (404 kWU), so a proven
@@ -50,7 +50,7 @@ wallets stay, off-chain balances start over, and the old bridge's head stays on 
 
 ## How it maps to the bridge code
 
-`server.py` drives the same calls as `bridge/runs/live_runs.py` (`lifecycle`):
+`server.py` drives the same calls as `rollup/runs/live_runs.py` (`lifecycle`):
 
 - the bridge is `transactions.Bridge(T_op=144, K=144)` over an account tree of depth 8. The Operator's L1 coins are a
   `transactions.Wallet` that pays for genesis and the settlement sponsor input;
@@ -61,6 +61,6 @@ wallets stay, off-chain balances start over, and the old bridge's head stays on 
   balance is refused at once;
 - settlement is `settle_tx(mode="op")`, checked with `testmempoolaccept`, then broadcast; then `Bridge.advance`. The
   prover input is `ledger.encode(bid, tree, old_value, seq, batch)`, as in `zkproof/regtest_one_batch.py`;
-- the RISC Zero path imports `bridge/zkproof/verifier_leaf.py` on first use (not `regtest_one_batch` or `live_runs`).
+- the RISC Zero path imports `rollup/zkproof/verifier_leaf.py` on first use (not `regtest_one_batch` or `live_runs`).
 
-Not exposed: forced withdrawal requests, deposit refunds, `settle_any` and `settle_forced` (see `bridge/runs/live_runs.py`).
+Not exposed: forced withdrawal requests, deposit refunds, `settle_any` and `settle_forced` (see `rollup/runs/live_runs.py`).

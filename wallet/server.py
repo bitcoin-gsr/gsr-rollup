@@ -34,11 +34,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
 
-sys.dont_write_bytecode = True  # no __pycache__ in bridge/ or the gsr-net tree
+sys.dont_write_bytecode = True  # no __pycache__ in rollup/, the bridge or the gsr-net tree
 HERE = Path(__file__).resolve().parent
-BRIDGE = HERE.parent / "bridge"
-sys.path.insert(0, str(BRIDGE))
+ROLLUP = HERE.parent / "rollup"
+sys.path.insert(0, str(ROLLUP))
 
+import paths  # noqa: E402,F401  (puts the bridge on sys.path)
 import covenants  # noqa: E402
 import ledger  # noqa: E402
 import transactions  # noqa: E402
@@ -54,7 +55,7 @@ OP_COINS, OP_COIN_SATS = 10, 1_000_000
 GENESIS_SATS = 10_000          # the Operator's own account; a head needs a non-dust value
 DEP_R = 144                    # deposit refund delay (blocks)
 D, T_OP, K = 8, 144, 144
-HOST = BRIDGE / "zkproof/target/release/bridge-host"
+HOST = ROLLUP / "zkproof/target/release/bridge-host"
 
 
 class UserError(Exception):
@@ -65,11 +66,11 @@ _zk = None
 
 
 def zk():
-    """bridge/zkproof's verifier_leaf, imported on first use (it puts risc0-succinct/tools on sys.path), and the
-    compressed verifier of the current guest image (gsr anchor/compress, cached in bridge/zkproof/build)."""
+    """rollup/zkproof's verifier_leaf, imported on first use (it puts risc0-succinct/tools on sys.path), and the
+    compressed verifier of the current guest image (gsr anchor/compress, cached in rollup/zkproof/build)."""
     global _zk
     if _zk is None:
-        sys.path.insert(0, str(BRIDGE / "zkproof"))
+        sys.path.insert(0, str(ROLLUP / "zkproof"))
         import verifier_leaf
         img = verifier_leaf.image_id()
         _zk = SimpleNamespace(vl=verifier_leaf, image_id=img, vscript=verifier_leaf.real_verifier(img))

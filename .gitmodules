@@ -1,0 +1,4 @@
+[submodule "gsr-bridge"]
+	path = gsr-bridge
+	url = ../gsr-trustless-bridge
+	branch = main

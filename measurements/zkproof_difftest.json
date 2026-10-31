@@ -13,7 +13,7 @@
    "cycles_user": 675869,
    "cycles_total": 1048576,
    "segments": 1,
-   "execute_seconds": 0.042008583,
+   "execute_seconds": 0.039215958,
    "ok": true
   },
   {
@@ -29,7 +29,7 @@
    "cycles_user": 405592,
    "cycles_total": 524288,
    "segments": 1,
-   "execute_seconds": 0.03379375,
+   "execute_seconds": 0.031630875,
    "ok": true
   },
   {
@@ -46,7 +46,7 @@
    "cycles_user": 692192,
    "cycles_total": 1048576,
    "segments": 1,
-   "execute_seconds": 0.041414291,
+   "execute_seconds": 0.038223709,
    "ok": true
   },
   {
@@ -80,7 +80,7 @@
    "cycles_user": 384895,
    "cycles_total": 524288,
    "segments": 1,
-   "execute_seconds": 0.034019417,
+   "execute_seconds": 0.031660042,
    "ok": true
   },
   {
@@ -96,7 +96,7 @@
    "cycles_user": 405824,
    "cycles_total": 524288,
    "segments": 1,
-   "execute_seconds": 0.033756666,
+   "execute_seconds": 0.031734959,
    "ok": true
   },
   {
@@ -112,7 +112,7 @@
    "cycles_user": 709972,
    "cycles_total": 1048576,
    "segments": 1,
-   "execute_seconds": 0.041028083,
+   "execute_seconds": 0.03882625,
    "ok": true
   },
   {
@@ -126,7 +126,7 @@
    "cycles_user": 363442,
    "cycles_total": 524288,
    "segments": 1,
-   "execute_seconds": 0.035056542,
+   "execute_seconds": 0.031117167,
    "ok": true
   },
   {
@@ -142,7 +142,7 @@
    "cycles_user": 368963,
    "cycles_total": 524288,
    "segments": 1,
-   "execute_seconds": 0.034146167,
+   "execute_seconds": 0.031493791,
    "ok": true
   },
   {
@@ -162,7 +162,7 @@
    "cycles_user": 7550296,
    "cycles_total": 8388608,
    "segments": 8,
-   "execute_seconds": 0.206834208,
+   "execute_seconds": 0.194564208,
    "ok": true
   },
   {
@@ -176,7 +176,7 @@
    "cycles_user": 20564917,
    "cycles_total": 22020096,
    "segments": 21,
-   "execute_seconds": 0.534657833,
+   "execute_seconds": 0.497826584,
    "ok": true
   },
   {
@@ -190,7 +190,7 @@
    "cycles_user": 380654,
    "cycles_total": 524288,
    "segments": 1,
-   "execute_seconds": 0.0336645,
+   "execute_seconds": 0.031328292,
    "ok": true
   },
   {

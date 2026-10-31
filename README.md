@@ -1,93 +1,60 @@
-# GSR trustless bridge
+# gsr-rollup
 
-Research into a trustless BTC bridge built on the GSR soft-fork proposal:
-- BIP 440 varops and BIP 441 (Tapleaf 0xc2);
-- OP_TX, OP_TWEAKADD and OP_CHECKSIGFROMSTACK;
-- reusable macros.
+An account rollup that settles on Bitcoin through [gsr-bridge](gsr-bridge/README.md) (the `gsr-bridge/`
+submodule). Users hold balances in a Merkle-sum account tree, pay each other with signed transfers, and leave with
+signed withdrawals. Every batch is proven with RISC Zero and verified in Script by the bridge. The bridge does not
+know any of this: the rollup is one side system behind its interface (`gsr-bridge/docs/INTERFACE.md`).
 
-A side system settles on Bitcoin through covenant UTXOs. Every batch is proven with a STARK, and the proof is verified in Script. The bridge does not know what the side system is: it checks the proof and the value arithmetic, nothing else ([docs/INTERFACE.md](docs/INTERFACE.md)). Exits are proof-only: if the operator censors a withdrawal request or disappears, anyone with a prover settles it.
+Exits need no operator: a user posts a forced request, and anyone with a prover and the chain's data settles it
+once it is `K` blocks old (`settle_forced`). A one-segment batch proves in ≈ 94 s on an M4 Pro CPU (measured).
 
-The side system here is an account rollup (`bridge/ledger.py`, `bridge/zkproof/`); the bridge's own tests use a toy one (`bridge/runs/toy.py`).
+## The rollup's side of the interface
 
-The research answer and its evidence are in [docs/REPORT.md](docs/REPORT.md). It was written for the design before proof-only exits (D-34, 2026-10-31), when a stopped bridge froze and users exited with Script-only Merkle proofs.
+| | |
+|---|---|
+| State | Merkle-sum tree of depth `D` (8 in the prototype, 24 for production); `root` in the head state is its root |
+| Leaf, node | `leaf(pk, bal, nonce) = H(00 ‖ pk(32) ‖ bal u64 ‖ nonce u32)`, `EMPTY = leaf(0^32, 0, 0)`; `node(L, R, sL, sR) = H(01 ‖ L ‖ R ‖ sL u64 ‖ sR u64)`; account index = path bits, LSB = level 0 |
+| Deposit `recipient` | The account key credited (a new account if it has none) |
+| Request (`REQ_LEN = 175`) | `bid ‖ pk ‖ amount u64 ‖ nonce u32 ‖ dest_len u8 ‖ dest_spk(34, zero-padded) ‖ l2sig(64)`. `pk` is the account key and the bridge's refund key; `l2sig` is its BIP 340 signature over `H("gsr-bridge/v1/request" ‖ req[0:111])` |
+| Transfers, withdrawals | Signed L2 messages the operator batches (`ledger.transfer_msg`, `ledger.withdraw_msg`), with account nonces |
+| DA blob | Every changed leaf: `count u32 ‖ (index u32 ‖ pk ‖ bal u64 ‖ nonce u32)*`, 48 B per changed account; the genesis OP_RETURN carries the initial leaves in the same format |
+| Beneficiary | The account credited with the request bonds of the batch |
+
+Program rules, on top of the bridge's: a request is honoured if its signature, nonce and balance are valid, and
+rejected otherwise. A withdrawal or request whose destination is not P2WPKH/P2WSH/P2TR, whose `dest_len > 34` or
+whose amount is below 330 sat is invalid or rejected. **Dust floor:** every balance stays 0 or ≥ 330 sat, so
+every balance can be withdrawn; a debit that would leave 0 < rest < 330 pays out the whole balance, and a transfer
+or new account that would create such a balance makes the batch invalid.
 
 ## Layout
 
 | Path | What it is |
 |---|---|
-| [docs/REPORT.md](docs/REPORT.md) | The answer: properties, what stays trusted, prototype runs, costs, scorecard |
-| [docs/SPEC.md](docs/SPEC.md) | Byte-level design of gsr-bridge/v1 |
-| [docs/INTERFACE.md](docs/INTERFACE.md) | What a side system must provide and follow to settle through the bridge |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | Design decisions, rejected alternatives, threats addressed |
-| [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) | Attack matrix (T-, D-, M-, L- IDs) |
-| [docs/VERIFIER_SIZE.md](docs/VERIFIER_SIZE.md) | Verifier size and varops: measured, estimated, cited |
-| [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md) | Open questions, ranked |
-| [docs/WG_SUMMARY.md](docs/WG_SUMMARY.md) | Two-page summary for the working group |
-| [docs/BRIEF.md](docs/BRIEF.md) | The original research brief |
-| `docs/reviews/` | Adversarial reviews (rounds 1, 2, 2b, fix verification) of the design before D-34; the regression cases that still apply are in `bridge/runs/test_offline.py` and `test_rollup.py` |
-| `docs/notes/` | Research notes on Ekrem's verifiers, comparable systems and two design alternatives |
-| [bridge/](bridge/README.md) | The implementation: covenant scripts and transactions (the bridge), the ledger (the account rollup), end-to-end runs |
-| [bridge/zkproof/](bridge/zkproof/README.md) | The ledger transition proven with RISC Zero (Rust), and the settlement with the real verifier bound to the proof |
-| [bridge/stark_verifier/](bridge/stark_verifier/README.md) | Ekrem's STARK verifiers (RISC Zero, Stwo) ported to gsr-net Script, for measurement |
-| [wallet/](wallet/README.md) | A local web playground: Alice, Bob and the operator on a private regtest node, with the test stand-in or real RISC Zero proofs |
-| `measurements/` | JSON results cited in the docs |
-
-## Where the code comes from
-
-| Code | Origin |
-|---|---|
-| `bridge/*.py` | Written here. Built on Bitcoin Core's functional-test framework (`test_framework`) from the gsr-net tree (`core/gsr/gsr-net/test/functional`), imported read-only. Consensus measurements run gsr's `test_bitcoin` vector runner. |
-| `bridge/stark_verifier/` | Converts the committed verifier spends of [ekrembal/gsr-stark-verifier](https://github.com/ekrembal/gsr-stark-verifier) @ e555d6c (Stwo and RISC Zero) from jmoik gsr-full @ d279905 to gsr-net. The proof data is copied byte for byte; the converter is written here. |
-| `bridge/zkproof/core`, `methods/guest` | Written here: the side-system program in Rust. The guest proves it; `bridge/ledger.py::run_program` runs it natively. |
-| Verifier compression | gsr-tooling (`projects/gsr-tooling` @ 6bafd3b): `gsr anchor` + `gsr compress`, called by `bridge/gsrlib.py::gsr_compress`. |
-| `bridge/zkproof` verifier | The verifier generator and covenant-mode claim builder come from gsr-stark-verifier's `risc0-succinct/tools` (`generate.py`), imported read-only from the local checkout (8ce0bde at the time of the runs). The `pi` binding (`BridgeStatement`, `covenants.build_settle`) is written here. |
-| `bridge/zkproof` prover | RISC Zero v3.0.6 with gsr-stark-verifier's `risc0-succinct/risc0-v3.0.6.patch`, checked out at `projects/risc0-stock`. It uses RISC Zero's sha2, k256 and crypto-bigint forks. `Cargo.lock` started from gsr-stark-verifier's `privacy-rollup/prover`. |
-| `bridge/zkproof` twin fixture | privacy-rollup's committed `full-joinsplit` receipt (in gsr-stark-verifier), used only to measure varops before our own receipt existed. |
-| `docs/notes/` | Notes on external projects, each citing its sources, and on two design alternatives (`withdrawal-tree.md`, `two-transaction-settlement.md`). |
+| `gsr-bridge/` | The bridge (submodule): covenants, transactions, the verifier generator, the spec |
+| `rollup/ledger.py` | The rollup, Python side: account tree, L2 messages, the request record, DA replay. `run_program` runs the Rust program natively |
+| [rollup/zkproof/](rollup/zkproof/README.md) | The program in Rust (`core/`), the RISC Zero guest and prover CLI, the native-vs-guest difftest, the real-proof regtest run |
+| `rollup/runs/test_rollup.py` | The rollup through the bridge: 4 consensus cases and 6 program checks (stand-in verifier) → `measurements/offline_rollup.json` |
+| `rollup/runs/live_runs.py` | `regtest`: lifecycle, fallback, the operator gone (everyone exits in one forced settlement), censorship (`settle_forced`), attacks, reorg → `measurements/live_regtest.json` |
+| `rollup/measure/` | Settlement weights vs batch contents (`measure_costs.py`), batch capacity and per-transfer costs (`amortize.py`) |
+| [wallet/](wallet/README.md) | A local web playground: Alice, Bob and the operator on a private regtest node, with the stand-in or real RISC Zero proofs |
+| `rollup/paths.py` | Puts the bridge's modules on `sys.path`; every script imports it |
 
 ## Running
 
-Requirements, all used read-only:
-- the gsr and gsr-net builds under `core/gsr/`;
-- gsr-stark-verifier, for `risc0-succinct/tools` and `gsr-meter`;
-- `projects/risc0-stock`, for `bridge/zkproof`.
-
 ```sh
-python3 bridge/runs/test_offline.py        # the bridge on a toy side system: 23 consensus cases, no node
-python3 bridge/runs/test_rollup.py         # the account rollup through the bridge: 4 consensus cases + 6 program checks
-python3 bridge/runs/live_runs.py regtest    # the rollup end to end on a private regtest node (test stand-in verifier)
+git -c protocol.file.allow=always submodule update --init   # gsr-bridge (a local path; the flag is not needed for a remote URL)
+python3 rollup/runs/test_rollup.py         # no node
+python3 rollup/runs/live_runs.py regtest    # private regtest node
+python3 wallet/server.py                   # http://localhost:8742
 ```
 
-The real-proof runs are in [bridge/zkproof/README.md](bridge/zkproof/README.md).
-
-The gsr/gsr-net `bitcoin-cli` and `test_bitcoin` builds link Homebrew's capnp 1.2.0, which Homebrew has replaced with 1.5.0. Until they are rebuilt, run with:
+The real-proof commands are in [rollup/zkproof/README.md](rollup/zkproof/README.md). Requirements and the capnp
+workaround are as in gsr-bridge's README; here the shim goes in `rollup/build/capnp-shim`:
 
 ```sh
-export DYLD_LIBRARY_PATH=$PWD/bridge/zkproof/build/capnp-shim
+mkdir -p rollup/build/capnp-shim && for l in capnp capnp-rpc kj kj-async; do ln -sf /opt/homebrew/opt/capnp/lib/lib$l.1.5.0.dylib rollup/build/capnp-shim/lib$l.1.2.0.dylib; done
+export DYLD_LIBRARY_PATH=$PWD/rollup/build/capnp-shim
 ```
 
-## Renamed on 2026-10-30
-
-The reviews in `docs/reviews/` were written before the rename and use the old names.
-
-| Old | New |
-|---|---|
-| `prototype/` | `bridge/` |
-| `prototype/guest/` | `bridge/zkproof/` |
-| `prototype/verifier_port/` | `bridge/stark_verifier/` |
-| `bridge.py` | `covenants.py` |
-| `sidesys.py` | `ledger.py` |
-| `txs.py` | `transactions.py` |
-| `sbuild.py` | `script_builder.py` |
-| `run_live.py` | `runs/live_runs.py` |
-| `real_v.py` | `measure/measure_verifier_tx.py` |
-| `kernels.py` | `field_kernels.py` (removed on 2026-10-30; in git at 068d104) |
-| `verify_optx.py` | `check_optx_opcode.py` (removed on 2026-10-30; in git at 068d104) |
-| `guest/v_leaf.py`, `regtest_real.py`, `live_real.py` | `zkproof/verifier_leaf.py`, `regtest_one_batch.py`, `regtest_all_runs.py` |
-| `exit_owner` (the signature-free `exit` was removed, D-32) | `exit` |
-| `Tree`, `Reject`, `HeadPos`, `Frozen`, `Net`, `B` | `AccountTree`, `BatchRejected`, `Head`, `FrozenPool`, `Network`, `ScriptBuilder` |
-| `measurements/guest_*.json` | `measurements/zkproof_*.json` |
-| `measurements/real_v.json`, `kernels.json`, `verifier_port.json` | `measure_verifier_tx.json`, `field_kernels.json`, `stark_verifier.json` |
-| `bridge/test_offline.py`, `live_runs.py` | `bridge/runs/` |
-| `bridge/measure_costs.py`, `amortize.py`, `measure_verifier_tx.py` | `bridge/measure/` |
-| root `*.md`, `round1/`, `round2/`, `notes/` | `docs/`, `docs/reviews/round1/`, `docs/reviews/round2/`, `docs/notes/` |
+**History.** Until 2026-10-31 the rollup and the bridge were one repository; this one keeps that history. The
+research record (report, reviews, notes, and the earlier freeze design) is at tag `research-record` in gsr-bridge.

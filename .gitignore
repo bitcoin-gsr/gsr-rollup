@@ -1,7 +1,7 @@
 # build output and caches
-bridge/zkproof/target/
-bridge/zkproof/build/
+rollup/zkproof/target/
+rollup/zkproof/build/
+rollup/build/
 __pycache__/
 .DS_Store
-bridge/build/
 wallet/regtest-data/
