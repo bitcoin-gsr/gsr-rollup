@@ -30,9 +30,9 @@ or new account that would create such a balance makes the batch invalid.
 
 | Path | What it is |
 |---|---|
-| `gsr-bridge/` | The bridge (submodule): covenants, transactions, the verifier generator, the spec |
+| `gsr-bridge/` | The bridge (submodule): covenants, transactions, the spec |
 | `rollup/ledger.py` | The rollup, Python side: account tree, L2 messages, the request record, DA replay. `run_program` runs the Rust program natively |
-| [rollup/zkproof/](rollup/zkproof/README.md) | The program in Rust (`core/`), the RISC Zero guest and prover CLI, the native-vs-guest difftest, the real-proof regtest run |
+| [rollup/zkproof/](rollup/zkproof/README.md) | The program in Rust (`core/`), the RISC Zero guest and prover CLI, the verifier for the bridge's settle leaves, the native-vs-guest difftest, the real-proof regtest run |
 | `rollup/tests/test_rollup.py` | The rollup through the bridge: 4 consensus cases and 6 program checks (stand-in verifier) → `measurements/offline_rollup.json` |
 | `rollup/tests/live_runs.py` | `regtest`: lifecycle, fallback, the operator gone (everyone exits in one forced settlement), censorship (`settle_forced`), attacks, reorg → `measurements/live_regtest.json` |
 | `rollup/measure/` | Settlement weights vs batch contents (`measure_costs.py`), batch capacity and per-transfer costs (`amortize.py`) |

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Measurements of the account rollup's settlement with the real verifier (bridge/verifier.py has the verifier and
-how it binds pi).
+"""Measurements of the account rollup's settlement with the real verifier (verifier.py has the verifier and how it
+binds pi).
 
 Leaf layout (gsr-net, Tapleaf 0xc2; covenants.build_settle): macro declarations (verifier, then settlement) ‖
 settlement checks up to pi ‖ jd alone above the proof items ‖ verifier main, which leaves 01.
@@ -29,20 +29,11 @@ import paths  # noqa: E402
 import ledger  # noqa: E402
 import covenants  # noqa: E402
 import transactions  # noqa: E402
-import verifier as V  # noqa: E402
-from verifier import BridgeStatement, TWIN, g, statement_receipt  # noqa: E402
+from verifier import BridgeStatement, TWIN, g, real_verifier, statement_receipt, verifier  # noqa: E402,F401
 from gsrlib import SV, CTxOut, c2tree, leaf_witness, measure_tx, new_tx, p2tr_key_spk, sha  # noqa: E402
 
 BUILD = HERE / "build"
 METER = SV / "recursive-stwo/build/harness/gsr-meter"
-
-
-def verifier(stmt):
-    return V.verifier(stmt, BUILD)
-
-
-def real_verifier(img):
-    return V.real_verifier(img, BUILD)
 
 
 def bare_tx(vscript, items, jd):

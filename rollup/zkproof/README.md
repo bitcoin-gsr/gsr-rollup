@@ -5,7 +5,7 @@ This folder holds the side system's state-transition program in Rust (`core/`), 
 **Origin**
 - **Written here:** the program (`core/`; `rollup/ledger.py::run_program` runs it natively, the guest in `methods/guest/` proves it), the prover CLI (`host/`) and the Python around it. Until 2026-10-30 `ledger.py` had its own Python copy of the program, kept byte-identical by `difftest.py`.
 - **From gsr-stark-verifier's `risc0-succinct/tools`** (imported read-only from the local checkout): the verifier script generator and covenant-mode claim builder.
-- **From gsr-tooling** (`projects/gsr-tooling` @ 6bafd3b): `gsr anchor` and `gsr compress`, which shrink the generated verifier (`gsr-bridge/bridge/gsrlib.py::gsr_compress`).
+- **From gsr-tooling** (`projects/gsr-tooling` @ 6bafd3b): `gsr anchor` and `gsr compress`, which shrink the generated verifier (`gsr-bridge/gsrlib/__init__.py::gsr_compress`).
 - **RISC Zero:** v3.0.6 with gsr-stark-verifier's `risc0-v3.0.6.patch`, checked out at `projects/risc0-stock`. The guest uses RISC Zero's sha2, k256 and crypto-bigint forks.
 
 **Status (2026-10-31)**
@@ -86,7 +86,7 @@ The verifier requires the seal's output globals to equal this claim. `IMAGE_ID`,
 2. the settlement checks (gsr-bridge SPEC §4.6), which consume their own witness items and leave `jd` alone above the proof items;
 3. the verifier main, anchored and compressed by gsr-tooling (`gsr anchor`, `gsr compress`), which reads the proof items from the bottom of the stack and leaves `01`.
 
-`covenants.use_side_system(ledger.REQ_LEN, vscript)` builds the head leaves around a verifier (`verifier.real_verifier(image_id)` in the bridge), and with them the deposit and request leaves, which embed `HEAD_ROOT`. `Bridge.proof_items(tr)` supplies the witness items: the stand-in signature by default, the receipt's items in the real runs.
+`covenants.use_side_system(ledger.REQ_LEN, vscript)` builds the head leaves around a verifier (`verifier.real_verifier(image_id)`), and with them the deposit and request leaves, which embed `HEAD_ROOT`. `Bridge.proof_items(tr)` supplies the witness items: the stand-in signature by default, the receipt's items in the real runs.
 
 **The twin** measured varops before our own receipt existed. It is the same generator with privacy-rollup's committed `full-joinsplit` receipt constants, plus that receipt's journal digest pushed after `jd` is computed and dropped. It executes the whole settlement on a real seal. The real leaf differs only in 32-byte constants and the missing push/drop: it is 35 B smaller.
 
@@ -110,7 +110,8 @@ Still assumed: the same toolchain (`rust-toolchain.toml`, the RISC Zero toolchai
 | `methods/build.rs`, `remap-rustc.sh`, `guest/vendor/` | Reproducible image ID (above). |
 | `host/src/main.rs` | `bridge-host id \| exec <input> \| prove <input> <out>`. `prove` runs segments → lift/join → `identity_sha256_padded`, verifies natively, and writes `receipt.json`, `seal.bin`, `journal.bin` and `stats.json`. |
 | `difftest.py` | Differential test: native run against the guest (executor) → `measurements/zkproof_difftest.json` |
-| `verifier_leaf.py` | Measures the settlement with the real verifier (the bridge's `verifier.py`; real and twin) and runs the old-root check |
+| `verifier.py` | The RISC Zero verifier for the bridge's verifier slot (gsr-bridge INTERFACE.md), bound to `pi`: Ekrem's generator in covenant mode, then `gsr anchor` and `gsr compress`; `real_verifier(image_id)`. Not rollup-specific; moved here from gsr-bridge's `bridge/verifier.py` (gsr-bridge D-37) |
+| `verifier_leaf.py` | Measures the settlement with the real verifier (real and twin) and runs the old-root check |
 | `regtest_one_batch.py` | Two-phase regtest run with one real receipt |
 | `fixtures/receipt-5edc9538/` | The first run's receipt (old inner root), which the verifier must reject |
 | `risc0-skip-metal.patch` | Applied to `projects/risc0-stock`: lets the build skip Metal kernels with `RISC0_SKIP_METAL=1` (CPU-only proving). It touches no recursion program. |
