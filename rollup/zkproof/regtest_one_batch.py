@@ -18,7 +18,7 @@ has two phases around one proving step:
       transition, a receipt made under the old control root 5edc9538); S1 with the receipt (operator; pays bob;
       standard policy, mined); users rebuild the tree from chain data (DA). -> measurements/zkproof_regtest.json
 
-An exit without the operator is a forced settlement, which needs a proof of its own; runs/live_runs.py exercises it
+An exit without the operator is a forced settlement, which needs a proof of its own; tests/live_runs.py exercises it
 with the stand-in. All three settle leaves end with the same verifier.
 
 DIR defaults to rollup/zkproof/build/regtest-real. Node ports 28843/28844.
@@ -33,7 +33,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE), str(HERE.parent), str(HERE.parent / "runs")]
+sys.path[:0] = [str(HERE), str(HERE.parent), str(HERE.parent / "tests")]
 import verifier_leaf  # noqa: E402  (puts risc0-succinct/tools and bridge/ on sys.path)
 import covenants  # noqa: E402
 import live_runs  # noqa: E402

@@ -33,8 +33,8 @@ or new account that would create such a balance makes the batch invalid.
 | `gsr-bridge/` | The bridge (submodule): covenants, transactions, the verifier generator, the spec |
 | `rollup/ledger.py` | The rollup, Python side: account tree, L2 messages, the request record, DA replay. `run_program` runs the Rust program natively |
 | [rollup/zkproof/](rollup/zkproof/README.md) | The program in Rust (`core/`), the RISC Zero guest and prover CLI, the native-vs-guest difftest, the real-proof regtest run |
-| `rollup/runs/test_rollup.py` | The rollup through the bridge: 4 consensus cases and 6 program checks (stand-in verifier) → `measurements/offline_rollup.json` |
-| `rollup/runs/live_runs.py` | `regtest`: lifecycle, fallback, the operator gone (everyone exits in one forced settlement), censorship (`settle_forced`), attacks, reorg → `measurements/live_regtest.json` |
+| `rollup/tests/test_rollup.py` | The rollup through the bridge: 4 consensus cases and 6 program checks (stand-in verifier) → `measurements/offline_rollup.json` |
+| `rollup/tests/live_runs.py` | `regtest`: lifecycle, fallback, the operator gone (everyone exits in one forced settlement), censorship (`settle_forced`), attacks, reorg → `measurements/live_regtest.json` |
 | `rollup/measure/` | Settlement weights vs batch contents (`measure_costs.py`), batch capacity and per-transfer costs (`amortize.py`) |
 | [wallet/](wallet/README.md) | A local web playground: Alice, Bob and the operator on a private regtest node, with the stand-in or real RISC Zero proofs |
 | `rollup/paths.py` | Puts the bridge's modules on `sys.path`; every script imports it |
@@ -43,8 +43,8 @@ or new account that would create such a balance makes the batch invalid.
 
 ```sh
 git -c protocol.file.allow=always submodule update --init   # gsr-bridge (a local path; the flag is not needed for a remote URL)
-python3 rollup/runs/test_rollup.py         # no node
-python3 rollup/runs/live_runs.py regtest    # private regtest node
+python3 rollup/tests/test_rollup.py        # no node
+python3 rollup/tests/live_runs.py regtest   # private regtest node
 python3 wallet/server.py                   # http://localhost:8742
 ```
 

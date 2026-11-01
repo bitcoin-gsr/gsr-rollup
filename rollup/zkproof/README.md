@@ -10,7 +10,7 @@ This folder holds the side system's state-transition program in Rust (`core/`), 
 
 **Status (2026-10-31)**
 - Q1 is closed on regtest, with the verifier in a separate transaction V at the time. Since D-3 the verifier runs inside the settlement; it passes consensus there on a real seal (below).
-- Since D-34 (proof-only exits) the guest is unchanged (same image ID), but the config, and so every `bridge_id` and `pi`, changed; `regtest_one_batch.py` was rerun with a real receipt, now verified inside the settlement (below). Exits without the operator are forced settlements, each with its own proof; they use the same verifier and are exercised with the stand-in in `runs/live_runs.py`.
+- Since D-34 (proof-only exits) the guest is unchanged (same image ID), but the config, and so every `bridge_id` and `pi`, changed; `regtest_one_batch.py` was rerun with a real receipt, now verified inside the settlement (below). Exits without the operator are forced settlements, each with its own proof; they use the same verifier and are exercised with the stand-in in `rollup/tests/live_runs.py`.
 - The verifier pins RISC Zero's stock inner control root `a54dc85a…1f56`. No local recursion program, such as privacy-rollup's `resolve_zk`, is under it.
 - Every regtest run proves its batches for real.
 - The guest's image ID does not depend on where the folders sit (see "Reproducible image ID").

@@ -28,7 +28,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 ROLLUP = HERE.parent
-sys.path[:0] = [str(ROLLUP), str(ROLLUP / "runs")]
+sys.path[:0] = [str(ROLLUP), str(ROLLUP / "tests")]
 import paths  # noqa: E402
 import covenants  # noqa: E402
 import ledger  # noqa: E402

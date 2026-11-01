@@ -50,7 +50,7 @@ wallets stay, off-chain balances start over, and the old bridge's head stays on 
 
 ## How it maps to the bridge code
 
-`server.py` drives the same calls as `rollup/runs/live_runs.py` (`lifecycle`):
+`server.py` drives the same calls as `rollup/tests/live_runs.py` (`lifecycle`):
 
 - the bridge is `transactions.Bridge(T_op=144, K=144)` over an account tree of depth 8. The Operator's L1 coins are a
   `transactions.Wallet` that pays for genesis and the settlement sponsor input;
@@ -63,4 +63,4 @@ wallets stay, off-chain balances start over, and the old bridge's head stays on 
   prover input is `ledger.encode(bid, tree, old_value, seq, batch)`, as in `zkproof/regtest_one_batch.py`;
 - the RISC Zero path imports `rollup/zkproof/verifier_leaf.py` on first use (not `regtest_one_batch` or `live_runs`).
 
-Not exposed: forced withdrawal requests, deposit refunds, `settle_any` and `settle_forced` (see `rollup/runs/live_runs.py`).
+Not exposed: forced withdrawal requests, deposit refunds, `settle_any` and `settle_forced` (see `rollup/tests/live_runs.py`).

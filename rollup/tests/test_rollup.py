@@ -4,7 +4,7 @@
 Builds a lifecycle in memory (no node) and validates every spend with gsr-net's consensus code (vector runner):
 settle_op with deposits, a transfer and a withdrawal; settle_any with a forced request; settle_forced with a
 censored request. Then the program checks: the dust floor and its sweep rule (reviews 2b, 2c). The bridge's own
-negative cases are in the bridge's runs/test_offline.py. The verifier is the stand-in.
+negative cases are in the bridge's tests/test_offline.py. The verifier is the stand-in.
 """
 import json
 import sys
