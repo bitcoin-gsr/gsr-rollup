@@ -30,10 +30,11 @@ import ledger  # noqa: E402
 import covenants  # noqa: E402
 import transactions  # noqa: E402
 import verifier as V  # noqa: E402
-from verifier import BridgeStatement, TWIN, bare_tx, g, meter, statement_receipt  # noqa: E402,F401
-from gsrlib import measure_tx, sha  # noqa: E402
+from verifier import BridgeStatement, TWIN, g, statement_receipt  # noqa: E402
+from gsrlib import SV, CTxOut, c2tree, leaf_witness, measure_tx, new_tx, p2tr_key_spk, sha  # noqa: E402
 
 BUILD = HERE / "build"
+METER = SV / "recursive-stwo/build/harness/gsr-meter"
 
 
 def verifier(stmt):
@@ -42,6 +43,33 @@ def verifier(stmt):
 
 def real_verifier(img):
     return V.real_verifier(img, BUILD)
+
+
+def bare_tx(vscript, items, jd):
+    """A transaction spending a leaf that is the verifier alone: witness = proof items, jd."""
+    info = c2tree(covenants.key("bare verifier")[1], [("verify", vscript)])
+    tx = new_tx([(sha(b"bare verifier").hex(), 0, 0xFFFFFFFF)], [CTxOut(9_000_000, p2tr_key_spk(covenants.key("bare")[1]))])
+    tx.wit.vtxinwit[0].scriptWitness.stack = leaf_witness(info, "verify", *items, jd)
+    return tx, [CTxOut(10_000_000, info.scriptPubKey)]
+
+
+def meter(leaf, tx, spent, budget):
+    """gsr-meter on input 0; budget: the transaction's varops budget (from the vector runner)."""
+    stack = tx.wit.vtxinwit[0].scriptWitness.stack
+    request = {"script": bytes(leaf).hex(), "witness": [w.hex() for w in stack[:-2]], "info": {},
+               "budget": budget, "transaction_hex": tx.serialize().hex(),
+               "spent_outputs": [{"value": o.nValue, "script_pub_key": bytes(o.scriptPubKey).hex()} for o in spent],
+               "stage_script_ends": []}
+    BUILD.mkdir(parents=True, exist_ok=True)
+    path = BUILD / "meter-request.json"
+    path.write_text(json.dumps(request))
+    p = subprocess.run([str(METER), str(path)], capture_output=True, text=True)
+    if not p.stdout:
+        raise RuntimeError(p.stderr or f"meter exit {p.returncode}")
+    e = json.loads(p.stdout)
+    return {k: e.get(k) for k in ("ok", "error", "transaction_weight", "budget", "varops", "main_pc", "pc", "sha256_calls",
+                                  "macro_references", "unrolled_bytes", "peak_entries", "peak_payload_bytes",
+                                  "final_stack_exact_true", "immediate_success")}
 
 
 def base_settlement(vscript, items):
