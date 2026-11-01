@@ -21,7 +21,7 @@
     "224": 77629,
     "192": 78719
    },
-   "seconds": 174.8
+   "seconds": 163.9
   },
   "compress": {
    "input_bytes": 177795,
@@ -31,7 +31,7 @@
    "unrolling_charge": 286177912,
    "start": "plain",
    "min_saving": 0,
-   "seconds": 40.8
+   "seconds": 41.3
   },
   "anchored_bytes": 177795
  },
@@ -56,7 +56,7 @@
     "224": 77664,
     "192": 78754
    },
-   "seconds": 157.0
+   "seconds": 301.1
   },
   "compress": {
    "input_bytes": 177830,
@@ -66,7 +66,7 @@
    "unrolling_charge": 286178136,
    "start": "plain",
    "min_saving": 0,
-   "seconds": 36.6
+   "seconds": 57.3
   },
   "anchored_bytes": 177830
  },
@@ -74,26 +74,26 @@
  "proof_item_bytes": 227724,
  "standin_settle": {
   "leaf_bytes": 1673,
-  "weight": 3215,
-  "vsize": 804,
+  "weight": 3178,
+  "vsize": 795,
   "gsrnet_vector_runner": {
-   "budget": 29350000,
-   "varops": 6365641
+   "budget": 28980000,
+   "varops": 6365305
   }
  },
  "real_settle": {
   "leaf_bytes": 78933,
-  "weight": 309820,
-  "vsize": 77455,
+  "weight": 309783,
+  "vsize": 77446,
   "gsrnet_vector_runner": {
-   "budget": 3095400000,
+   "budget": 3095030000,
    "error": "VERIFY"
   },
   "gsr_meter": {
    "ok": false,
    "error": "Script failed an OP_VERIFY operation",
-   "transaction_weight": 309820,
-   "budget": 3095400000,
+   "transaction_weight": 309783,
+   "budget": 3095030000,
    "varops": 288429672,
    "main_pc": 19430,
    "pc": 16053,
@@ -108,18 +108,18 @@
  },
  "twin_settle": {
   "leaf_bytes": 78968,
-  "weight": 309855,
-  "vsize": 77464,
+  "weight": 309818,
+  "vsize": 77455,
   "gsrnet_vector_runner": {
-   "budget": 3095750000,
-   "varops": 1857019530
+   "budget": 3095380000,
+   "varops": 1857019194
   },
   "gsr_meter": {
    "ok": true,
    "error": "No error",
-   "transaction_weight": 309855,
-   "budget": 3095750000,
-   "varops": 1857019530,
+   "transaction_weight": 309818,
+   "budget": 3095380000,
+   "varops": 1857019194,
    "main_pc": 78967,
    "pc": 3391126,
    "sha256_calls": 4727,
