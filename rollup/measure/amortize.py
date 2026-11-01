@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # rollup/
 import paths  # noqa: E402
+import covenants  # noqa: E402
 
 M = paths.MEASUREMENTS
 
@@ -48,10 +49,12 @@ def main():
     for v, V in vs.items():
         fixed = V + s_base          # per settlement: the verifier plus the base settlement
         room = MAX_STANDARD_TX_WEIGHT - fixed
+        # weight room, then the leaves' own limits (DMAX, RMAX, PMAX)
         cap[v] = {"fixed_per_settlement_WU": round(fixed), "room_WU": round(room),
-                  "deposits": int(room // per_dep), "requests": int(room // per_req),
+                  "deposits": min(int(room // per_dep), covenants.DMAX),
+                  "requests": min(int(room // per_req), covenants.RMAX),
                   "transfers_to_new_accounts": int(room // per_tx),
-                  "withdrawals_from_distinct_accounts": int(room // (per_wd + DA_PER_ACCOUNT))}
+                  "withdrawals_from_distinct_accounts": min(int(room // (per_wd + DA_PER_ACCOUNT)), covenants.PMAX)}
         for n in (10, 100, 1000, cap[v]["transfers_to_new_accounts"]):
             # n L2 transfers settle with ~per_tx each (DA) + fixed share
             rows.append({"verifier": v, "V_WU": V, "fixed_per_settlement_WU": round(fixed),

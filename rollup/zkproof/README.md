@@ -21,9 +21,9 @@ This folder holds the side system's state-transition program in Rust (`core/`), 
 
 | | Result |
 |---|---|
-| Settlement of an empty batch, real leaf | **309,783 WU**; settle leaf 78,933 B, of which the verifier is 77,140 B |
-| The same with the twin leaf, on a real seal | 309,818 WU. Consensus pass: 1,857,019,194 of 3,095,380,000 varops (60.0%); unrolled script 3,391,127 B (85% of 4 MB) |
-| The same with the stand-in | 3,178 WU, so the verifier adds 306,605 WU |
+| Settlement of an empty batch, real leaf | **309,806 WU**; settle leaf 78,956 B, of which the verifier is 77,140 B |
+| The same with the twin leaf, on a real seal | 309,841 WU. Consensus pass: 1,857,034,856 of 3,095,610,000 varops (60.0%); unrolled script 3,391,127 B (85% of 4 MB) |
+| The same with the stand-in | 3,201 WU, so the verifier adds 306,605 WU |
 
 **One batch with a real receipt, verifier in the settlement** (`regtest_one_batch.py`, 2026-10-31, after D-34 →
 `measurements/zkproof_regtest.json`)

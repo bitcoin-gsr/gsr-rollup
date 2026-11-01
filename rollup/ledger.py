@@ -193,6 +193,8 @@ def run_program(bid, tree, old_value, seq, batch):
                     b"".join(q for _, _, q in batch.requests), ["honoured" if h else "rejected" for h in out["honoured"]])
     assert tr.T_rest() == T and tr.th().hex() == out["th"] and t.root()[0] == tr.new_root
     assert tr.wd_hash == (sha(payouts) if payouts else bytes(32))
+    if len(tr.payouts) > covenants.PMAX:     # the settle leaves refuse it (gsr-bridge D-35): split the batch
+        raise BatchRejected(f"{len(tr.payouts)} payouts, more than PMAX = {covenants.PMAX}")
     return t, tr
 
 
