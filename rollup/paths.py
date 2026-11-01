@@ -5,9 +5,10 @@ from pathlib import Path
 
 ROLLUP = Path(__file__).resolve().parent                  # rollup/
 REPO = ROLLUP.parent
-BRIDGE = REPO / "gsr-bridge/bridge"                       # covenants, transactions, gsrlib, verifier
+BRIDGE = REPO / "gsr-bridge/bridge"                       # covenants, transactions, verifier
+GSRLIB = REPO / "gsr-bridge"                              # holds gsrlib/, the generic GSR helpers
 MEASUREMENTS = REPO / "measurements"
 BUILD = ROLLUP / "build"                                  # scratch: regtest datadirs (ignored by git)
-for p in (BRIDGE, ROLLUP):
+for p in (GSRLIB, BRIDGE, ROLLUP):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
