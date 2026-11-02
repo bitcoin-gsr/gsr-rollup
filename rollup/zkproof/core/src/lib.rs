@@ -69,6 +69,173 @@ pub fn verify_schnorr(pk: &[u8; 32], sig: &[u8; 64], msg: &[u8; 32]) -> bool {
     !bool::from(r.y_is_odd()) && r.x().as_slice() == &sig[..32]
 }
 
+/// lift_x of BIP 340: the point with x coordinate x and an even y; None if x ≥ p or x is not on the curve.
+fn lift_x(x: &[u8]) -> Option<AffinePoint> {
+    AffinePoint::decompact(FieldBytes::from_slice(x)).into()
+}
+
+/// BIP 340 batch verification, all or nothing. With a_1 = 1 and a_i (i > 1) 128-bit integers derived from a hash
+/// of every (pk, msg, sig), it checks (Σ a_i s_i)·G − Σ a_i·R_i − Σ (a_i e_i)·P_i = 0 with one multi-scalar
+/// multiplication, instead of s·G − e·P per signature (two separate scalar multiplications in the zkVM). The
+/// a_i depend on all inputs, so a batch with an invalid signature passes with probability about 2^-127 for
+/// each set of inputs a prover tries. If every signature passes verify_schnorr, the batch passes.
+pub fn verify_schnorr_batch(items: &[([u8; 32], [u8; 32], [u8; 64])]) -> bool {
+    if items.is_empty() {
+        return true;
+    }
+    let mut h = Sha256::new();
+    h.update(sha(&[b"gsr-bridge/v1/batch-verify"]));
+    for (pk, msg, sig) in items {
+        h.update(pk);
+        h.update(msg);
+        h.update(sig);
+    }
+    let seed: [u8; 32] = h.finalize().into();
+    let mut terms: Vec<(AffinePoint, Scalar)> = Vec::with_capacity(2 * items.len() + 1);
+    let mut key_term: BTreeMap<[u8; 32], usize> = BTreeMap::new();
+    let mut s_sum = Scalar::ZERO;
+    for (i, (pk, msg, sig)) in items.iter().enumerate() {
+        let Some(r) = lift_x(&sig[..32]) else {
+            return false;
+        };
+        let Some(s) = Option::<Scalar>::from(Scalar::from_repr(*FieldBytes::from_slice(&sig[32..]))) else {
+            return false;
+        };
+        let e = <Scalar as Reduce<U256>>::reduce_bytes(&FieldBytes::from(tagged(b"BIP0340/challenge", &[&sig[..32], pk, msg])));
+        let a = if i == 0 {
+            Scalar::ONE
+        } else {
+            let mut b = [0u8; 32];
+            b[16..].copy_from_slice(&sha(&[&seed, &u32b(i as u32)])[..16]);
+            b[31] |= 1; // never zero
+            Scalar::from_repr(b.into()).unwrap()
+        };
+        s_sum += a * s;
+        terms.push((-r, a));
+        match key_term.get(pk) {
+            Some(&j) => terms[j].1 += a * e, // one term per key: a sender's transfers share it
+            None => {
+                let Some(p) = lift_x(pk) else {
+                    return false;
+                };
+                key_term.insert(*pk, terms.len());
+                terms.push((-p, a * e));
+            }
+        }
+    }
+    terms.push((AffinePoint::GENERATOR, s_sum));
+    msm(&terms).is_identity()
+}
+
+/// Σ k_i·P_i by Pippenger's bucket method: per c-bit window, each point is added once to the bucket of its digit,
+/// and the buckets are summed with a running sum; the windows share one chain of doublings.
+fn msm(terms: &[(AffinePoint, Scalar)]) -> ec::Pt {
+    let n = terms.len();
+    let c = (1..=16).min_by_key(|&c| (256 + c - 1) / c * (n + (2 << c))).unwrap();
+    let windows = (256 + c - 1) / c;
+    let pts: Vec<ec::Pt> = terms.iter().map(|(p, _)| ec::Pt::from(p)).collect();
+    // the scalars' c-bit digits, window-major: digits[w * n + i]
+    let mut digits = vec![0u16; windows * n];
+    for (i, (_, k)) in terms.iter().enumerate() {
+        let be: [u8; 32] = k.to_bytes().into();
+        for bit in (0..256).filter(|b| (be[31 - b / 8] >> (b % 8)) & 1 == 1) {
+            digits[bit / c * n + i] |= 1 << (bit % c);
+        }
+    }
+    let mut acc = ec::Pt::ID;
+    for w in (0..windows).rev() {
+        for _ in 0..c {
+            acc = acc.dbl();
+        }
+        let mut buckets = vec![ec::Pt::ID; (1 << c) - 1];
+        for (p, &d) in pts.iter().zip(&digits[w * n..(w + 1) * n]) {
+            let d = d as usize;
+            if d != 0 {
+                buckets[d - 1] = buckets[d - 1].add(p);
+            }
+        }
+        let (mut run, mut sum) = (ec::Pt::ID, ec::Pt::ID);
+        for b in buckets.iter().rev() {
+            run = run.add(b);
+            sum = sum.add(&run);
+        }
+        acc = acc.add(&sum);
+    }
+    acc
+}
+
+/// Points for the MSM: RISC Zero's accelerated affine secp256k1 arithmetic in the guest, k256 natively. The
+/// difftest checks that both give the same results.
+#[cfg(all(target_os = "zkvm", target_arch = "riscv32"))]
+mod ec {
+    use k256::elliptic_curve::sec1::ToEncodedPoint;
+    use risc0_bigint2::ec::{AffinePoint as B, Secp256k1Curve};
+
+    #[derive(Clone, Copy)]
+    pub struct Pt(B<8, Secp256k1Curve>);
+
+    impl Pt {
+        pub const ID: Pt = Pt(B::IDENTITY);
+
+        pub fn from(p: &k256::AffinePoint) -> Pt {
+            let e = p.to_encoded_point(false);
+            let (Some(x), Some(y)) = (e.x(), e.y()) else {
+                return Pt::ID;
+            };
+            // little-endian u32 words of the big-endian coordinates
+            let words = |be: &[u8]| -> [u32; 8] {
+                core::array::from_fn(|i| u32::from_le_bytes([be[31 - 4 * i], be[30 - 4 * i], be[29 - 4 * i], be[28 - 4 * i]]))
+            };
+            Pt(B::new_unchecked(words(x), words(y)))
+        }
+
+        pub fn add(&self, o: &Pt) -> Pt {
+            let mut r = B::IDENTITY;
+            self.0.add(&o.0, &mut r);
+            Pt(r)
+        }
+
+        pub fn dbl(&self) -> Pt {
+            let mut r = B::IDENTITY;
+            self.0.double(&mut r);
+            Pt(r)
+        }
+
+        pub fn is_identity(&self) -> bool {
+            self.0.is_identity()
+        }
+    }
+}
+
+#[cfg(not(all(target_os = "zkvm", target_arch = "riscv32")))]
+mod ec {
+    use k256::elliptic_curve::group::Group;
+    use k256::ProjectivePoint;
+
+    #[derive(Clone, Copy)]
+    pub struct Pt(ProjectivePoint);
+
+    impl Pt {
+        pub const ID: Pt = Pt(ProjectivePoint::IDENTITY);
+
+        pub fn from(p: &k256::AffinePoint) -> Pt {
+            Pt(ProjectivePoint::from(*p))
+        }
+
+        pub fn add(&self, o: &Pt) -> Pt {
+            Pt(self.0 + o.0)
+        }
+
+        pub fn dbl(&self) -> Pt {
+            Pt(self.0.double())
+        }
+
+        pub fn is_identity(&self) -> bool {
+            bool::from(self.0.is_identity())
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------------------------
 // Account sum tree (SPEC §7.1)
 
@@ -312,6 +479,8 @@ pub fn run_program(b: &BridgeBatch) -> R<Transition> {
     let mut wds: Vec<(u64, Vec<u8>)> = Vec::new();
     let mut dep_recs = Vec::new();
     let mut dsum: u64 = 0;
+    // transfer and withdrawal signatures, checked together after the loops (a bad one rejects the batch either way)
+    let mut sigs: Vec<(&'static str, [u8; 32], [u8; 32], [u8; 64])> = Vec::new();
     for d in &b.deposits {
         ensure(d.dep.len() == DEP_LEN, "deposit length")?;
         ensure(&d.dep[0..32] == bid, "deposit for another bridge")?;
@@ -323,21 +492,23 @@ pub fn run_program(b: &BridgeBatch) -> R<Transition> {
     }
     for x in &b.transfers {
         let l = t.leaf(x.frm)?;
-        ensure(
-            x.nonce == l.nonce && l.bal >= x.amount && verify_schnorr(&l.pk, &x.sig, &transfer_msg(bid, x.frm, &x.to_pk, x.amount, x.nonce)),
-            "bad transfer",
-        )?;
+        ensure(x.nonce == l.nonce && l.bal >= x.amount, "bad transfer")?;
+        sigs.push(("bad transfer", l.pk, transfer_msg(bid, x.frm, &x.to_pk, x.amount, x.nonce), x.sig));
         t.set(x.frm, l.pk, l.bal - x.amount, l.nonce.checked_add(1).ok_or(BatchRejected("nonce overflow"))?)?;
         credit(&mut t, x.to, x.to_pk, x.amount)?;
     }
     for w in &b.withdrawals {
         let l = t.leaf(w.frm)?;
-        let ok = w.nonce == l.nonce && l.bal >= w.amount;
-        ensure(ok && verify_schnorr(&l.pk, &w.sig, &withdraw_msg(bid, w.frm, w.amount, &w.dest, w.nonce)?), "bad withdrawal")?;
+        ensure(w.nonce == l.nonce && l.bal >= w.amount, "bad withdrawal")?;
+        sigs.push(("bad withdrawal", l.pk, withdraw_msg(bid, w.frm, w.amount, &w.dest, w.nonce)?, w.sig));
         ensure(w.amount >= DUST && standard_dest(&w.dest), "non-standard withdrawal")?;
         let amount = sweep(l.bal, w.amount);
         t.set(w.frm, l.pk, l.bal - amount, l.nonce.checked_add(1).ok_or(BatchRejected("nonce overflow"))?)?;
         wds.push((amount, w.dest.clone()));
+    }
+    if !verify_schnorr_batch(&sigs.iter().map(|(_, pk, m, s)| (*pk, *m, *s)).collect::<Vec<_>>()) {
+        // name the first bad signature, as when each was checked in place
+        return Err(BatchRejected(sigs.iter().find(|(_, pk, m, s)| !verify_schnorr(pk, s, m)).map_or("bad signature", |x| x.0)));
     }
     let mut req_recs = Vec::new();
     let mut rsum: u64 = 0;
