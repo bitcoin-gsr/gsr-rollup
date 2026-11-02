@@ -80,6 +80,15 @@ fn u64b(n: u64) -> [u8; 8] {
     n.to_le_bytes()
 }
 
+/// Unsigned LEB128: 7 bits per byte, low group first, high bit set on every byte but the last.
+fn varint(out: &mut Vec<u8>, mut n: u64) {
+    while n >= 0x80 {
+        out.push(n as u8 | 0x80);
+        n >>= 7;
+    }
+    out.push(n as u8);
+}
+
 pub fn leaf_hash(pk: &[u8; 32], bal: u64, nonce: u32) -> [u8; 32] {
     sha(&[&[0], pk, &u64b(bal), &u32b(nonce)])
 }
@@ -288,7 +297,7 @@ pub struct Transition {
     /// pi = H(bridge_id ‖ th), the journal (SPEC §4.6, §5)
     pub pi: [u8; 32],
     pub honoured: Vec<bool>,
-    /// The DA blob (SPEC §8): the changed leaves. Its hash is in t_rest.
+    /// The DA blob (SPEC §8): the changed leaves, diff-encoded. Its hash is in t_rest.
     pub da: Vec<u8>,
     /// S's outputs 1..k, collated; wd_hash = H(payouts), or 32 zero bytes when there are none.
     pub payouts: Vec<u8>,
@@ -382,13 +391,21 @@ pub fn run_program(b: &BridgeBatch) -> R<Transition> {
     ensure(t.root().1 == new_value, "value mismatch")?;
     let changed: Vec<u32> = t.leaves.iter().filter(|(i, l)| before.get(i) != Some(l)).map(|(i, _)| *i).collect();
     ensure(!changed.iter().any(|i| (1..DUST).contains(&t.leaves[i].bal)), "dust balance")?;
-    let mut da = u32b(changed.len() as u32).to_vec();
+    // DA (SPEC §8, Q5): each changed leaf as a change against its value before the batch. A key is written only for a
+    // slot that was empty: credit never changes the key of a taken slot, and nonces only grow.
+    let mut da = Vec::new();
+    varint(&mut da, changed.len() as u64);
+    let mut prev = 0;
     for i in &changed {
-        let l = &t.leaves[i];
-        da.extend_from_slice(&u32b(*i));
-        da.extend_from_slice(&l.pk);
-        da.extend_from_slice(&u64b(l.bal));
-        da.extend_from_slice(&u32b(l.nonce));
+        let (l, b) = (&t.leaves[i], &before[i]);
+        let new = *b == EMPTY;
+        varint(&mut da, (i - prev) as u64);
+        varint(&mut da, ((l.nonce - b.nonce) as u64) << 1 | new as u64);
+        if new {
+            da.extend_from_slice(&l.pk);
+        }
+        varint(&mut da, l.bal);
+        prev = *i;
     }
     let mut t_rest = Vec::with_capacity(32 * 7 + 28);
     for p in [
