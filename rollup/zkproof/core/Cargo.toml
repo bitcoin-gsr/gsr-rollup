@@ -6,7 +6,7 @@ license = "MIT"
 
 [dependencies]
 k256 = { version = "=0.13.3", default-features = false, features = ["arithmetic", "ecdsa"] }  # the risc0 fork needs `ecdsa` on the zkVM target
-sha2 = { version = "0.10", default-features = false }
+sha2 = { version = "0.10", default-features = false, features = ["compress"] }
 
 # RISC Zero's accelerated secp256k1 points for the batch signature check (the version the k256 fork uses)
 [target.'cfg(all(target_os = "zkvm", target_arch = "riscv32"))'.dependencies]
