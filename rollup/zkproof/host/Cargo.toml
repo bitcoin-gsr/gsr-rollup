@@ -5,6 +5,7 @@ edition = "2021"
 license = "MIT"
 
 [dependencies]
+bridge-core = { path = "../core" }
 bridge-methods = { path = "../methods" }
 risc0-zkvm = { path = "../../../../risc0-stock/risc0/zkvm", features = ["prove", "unstable"] }
 anyhow = "1.0"

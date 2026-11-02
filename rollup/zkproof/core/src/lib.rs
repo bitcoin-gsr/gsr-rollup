@@ -10,9 +10,10 @@ use k256::elliptic_curve::{
     group::Group,
     ops::{LinearCombination, Reduce},
     point::{AffineCoordinates, DecompactPoint},
+    sec1::{FromEncodedPoint, ToEncodedPoint},
     PrimeField,
 };
-use k256::{AffinePoint, FieldBytes, ProjectivePoint, Scalar, U256};
+use k256::{AffinePoint, EncodedPoint, FieldBytes, ProjectivePoint, Scalar, U256};
 use sha2::{Digest, Sha256};
 
 pub const DUST: u64 = 330;
@@ -74,12 +75,39 @@ fn lift_x(x: &[u8]) -> Option<AffinePoint> {
     AffinePoint::decompact(FieldBytes::from_slice(x)).into()
 }
 
+/// Where the batch check gets its lift_x points: each signature's R, and each key's P at its first use, in that
+/// order. Natively (`Sqrt`) it takes the square root and records y. The guest (`Hint`) takes the recorded y from
+/// the host and checks y < p, y even and y² = x³ + 7, a few multiplications instead of a square root (28.9k
+/// cycles). x has exactly one such y, so the point is lift_x(x); a wrong or missing hint makes the batch check
+/// fail, never pass.
+pub enum Lift<'a> {
+    Sqrt(Vec<[u8; 32]>),
+    Hint(std::slice::Iter<'a, [u8; 32]>),
+}
+
+impl Lift<'_> {
+    fn lift(&mut self, x: &[u8]) -> Option<AffinePoint> {
+        match self {
+            Lift::Sqrt(ys) => {
+                let p = lift_x(x)?;
+                ys.push(p.to_encoded_point(false).y()?.as_slice().try_into().ok()?);
+                Some(p)
+            }
+            Lift::Hint(ys) => {
+                let y = ys.next().filter(|y| y[31] & 1 == 0)?;
+                let pt = EncodedPoint::from_affine_coordinates(FieldBytes::from_slice(x), FieldBytes::from_slice(y), false);
+                AffinePoint::from_encoded_point(&pt).into()
+            }
+        }
+    }
+}
+
 /// BIP 340 batch verification, all or nothing. With a_1 = 1 and a_i (i > 1) 128-bit integers derived from a hash
 /// of every (pk, msg, sig), it checks (Σ a_i s_i)·G − Σ a_i·R_i − Σ (a_i e_i)·P_i = 0 with one multi-scalar
 /// multiplication, instead of s·G − e·P per signature (two separate scalar multiplications in the zkVM). The
 /// a_i depend on all inputs, so a batch with an invalid signature passes with probability about 2^-127 for
 /// each set of inputs a prover tries. If every signature passes verify_schnorr, the batch passes.
-pub fn verify_schnorr_batch(items: &[([u8; 32], [u8; 32], [u8; 64])]) -> bool {
+pub fn verify_schnorr_batch(items: &[([u8; 32], [u8; 32], [u8; 64])], lift: &mut Lift) -> bool {
     if items.is_empty() {
         return true;
     }
@@ -95,7 +123,7 @@ pub fn verify_schnorr_batch(items: &[([u8; 32], [u8; 32], [u8; 64])]) -> bool {
     let mut key_term: BTreeMap<[u8; 32], usize> = BTreeMap::new();
     let mut s_sum = Scalar::ZERO;
     for (i, (pk, msg, sig)) in items.iter().enumerate() {
-        let Some(r) = lift_x(&sig[..32]) else {
+        let Some(r) = lift.lift(&sig[..32]) else {
             return false;
         };
         let Some(s) = Option::<Scalar>::from(Scalar::from_repr(*FieldBytes::from_slice(&sig[32..]))) else {
@@ -115,7 +143,7 @@ pub fn verify_schnorr_batch(items: &[([u8; 32], [u8; 32], [u8; 64])]) -> bool {
         match key_term.get(pk) {
             Some(&j) => terms[j].1 += a * e, // one term per key: a sender's transfers share it
             None => {
-                let Some(p) = lift_x(pk) else {
+                let Some(p) = lift.lift(pk) else {
                     return false;
                 };
                 key_term.insert(*pk, terms.len());
@@ -138,28 +166,31 @@ fn msm(terms: &[(AffinePoint, Scalar)]) -> ec::Pt {
     let mut digits = vec![0u16; windows * n];
     for (i, (_, k)) in terms.iter().enumerate() {
         let be: [u8; 32] = k.to_bytes().into();
-        for bit in (0..256).filter(|b| (be[31 - b / 8] >> (b % 8)) & 1 == 1) {
-            digits[bit / c * n + i] |= 1 << (bit % c);
+        let limb = |j: usize| if j < 4 { u64::from_be_bytes(be[24 - 8 * j..32 - 8 * j].try_into().unwrap()) } else { 0 };
+        for w in 0..windows {
+            let (j, o) = (w * c / 64, w * c % 64);
+            let v = if o + c > 64 { limb(j) >> o | limb(j + 1) << (64 - o) } else { limb(j) >> o };
+            digits[w * n + i] = (v & ((1 << c) - 1)) as u16;
         }
     }
     let mut acc = ec::Pt::ID;
+    let mut buckets = vec![ec::Pt::ID; (1 << c) - 1];
     for w in (0..windows).rev() {
         for _ in 0..c {
-            acc = acc.dbl();
+            acc.dbl();
         }
-        let mut buckets = vec![ec::Pt::ID; (1 << c) - 1];
+        buckets.fill(ec::Pt::ID);
         for (p, &d) in pts.iter().zip(&digits[w * n..(w + 1) * n]) {
-            let d = d as usize;
             if d != 0 {
-                buckets[d - 1] = buckets[d - 1].add(p);
+                buckets[d as usize - 1].add(p);
             }
         }
         let (mut run, mut sum) = (ec::Pt::ID, ec::Pt::ID);
         for b in buckets.iter().rev() {
-            run = run.add(b);
-            sum = sum.add(&run);
+            run.add(b);
+            sum.add(&run);
         }
-        acc = acc.add(&sum);
+        acc.add(&sum);
     }
     acc
 }
@@ -189,16 +220,15 @@ mod ec {
             Pt(B::new_unchecked(words(x), words(y)))
         }
 
-        pub fn add(&self, o: &Pt) -> Pt {
-            let mut r = B::IDENTITY;
-            self.0.add(&o.0, &mut r);
-            Pt(r)
+        // In place: a point is 68 bytes, and copying results out cost a third of the MSM's cycles.
+        pub fn add(&mut self, o: &Pt) {
+            let a = self.0;
+            a.add(&o.0, &mut self.0);
         }
 
-        pub fn dbl(&self) -> Pt {
-            let mut r = B::IDENTITY;
-            self.0.double(&mut r);
-            Pt(r)
+        pub fn dbl(&mut self) {
+            let a = self.0;
+            a.double(&mut self.0);
         }
 
         pub fn is_identity(&self) -> bool {
@@ -222,12 +252,12 @@ mod ec {
             Pt(ProjectivePoint::from(*p))
         }
 
-        pub fn add(&self, o: &Pt) -> Pt {
-            Pt(self.0 + o.0)
+        pub fn add(&mut self, o: &Pt) {
+            self.0 += o.0;
         }
 
-        pub fn dbl(&self) -> Pt {
-            Pt(self.0.double())
+        pub fn dbl(&mut self) {
+            self.0 = self.0.double();
         }
 
         pub fn is_identity(&self) -> bool {
@@ -280,7 +310,8 @@ pub const EMPTY: Leaf = Leaf { pk: [0; 32], bal: 0, nonce: 0 };
 pub struct AccountTree {
     d: u32,
     empty: Vec<Node>,
-    nodes: Vec<BTreeMap<u64, Node>>,
+    /// The witness nodes off the touched paths, per level, ascending by position.
+    sibs: Vec<Vec<(u64, Node)>>,
     /// The touched leaves; an empty slot is `EMPTY`. Any other index is not in the input.
     pub leaves: BTreeMap<u32, Leaf>,
 }
@@ -293,23 +324,22 @@ impl AccountTree {
             let (h, _) = *empty.last().unwrap();
             empty.push((node_hash(&h, &h, 0, 0), 0));
         }
-        Ok(AccountTree { d, empty, nodes: vec![BTreeMap::new(); d as usize + 1], leaves: BTreeMap::new() })
+        Ok(AccountTree { d, empty, sibs: vec![Vec::new(); d as usize + 1], leaves: BTreeMap::new() })
     }
 
     /// The tree before the batch, from a witness (Q12): the touched leaves with their values (`EMPTY` for a slot a new
-    /// account will take) and the siblings off their paths; a sibling that is not given is empty. Every touched path is
-    /// recomputed after all siblings are placed, so a node given on a touched path is overwritten, and the root is a
-    /// function of the touched leaves and the off-path siblings alone. A batch that touches no leaf gives the root
-    /// itself (level D). The settle leaf checks that root against the head (`old_root` in T), so a witness that omits
-    /// or alters a non-empty node fails there. Indices are < 2^D and strictly ascending, so each touched leaf has one
-    /// value.
+    /// account will take) and the siblings off their paths; a sibling that is not given is empty. `root` computes
+    /// every touched path from the leaves, so a node given on a touched path is ignored, and the root is a function of
+    /// the touched leaves and the off-path siblings alone. A batch that touches no leaf gives the root itself (level
+    /// D). The settle leaf checks that root against the head (`old_root` in T), so a witness that omits or alters a
+    /// non-empty node fails there. Indices are < 2^D and strictly ascending, so each touched leaf has one value.
     pub fn from_witness(d: u32, leaves: &[(u32, Leaf)], sibs: &[(u8, u32, Node)]) -> R<Self> {
         let mut t = AccountTree::new(d)?;
         let mut last = None;
         for (lvl, pos, node) in sibs {
             ensure(last.map_or(true, |p| (*lvl, *pos) > p), "siblings not ascending")?;
             ensure((*lvl as u32) <= d && (*pos as u64) < (1u64 << (d - *lvl as u32)), "sibling out of range")?;
-            t.nodes[*lvl as usize].insert(*pos as u64, *node);
+            t.sibs[*lvl as usize].push((*pos as u64, *node));
             last = Some((*lvl, *pos));
         }
         let mut last: Option<u32> = None;
@@ -321,29 +351,46 @@ impl AccountTree {
         Ok(t)
     }
 
-    fn get(&self, lvl: usize, i: u64) -> Node {
-        *self.nodes[lvl].get(&i).unwrap_or(&self.empty[lvl])
+    fn sib(&self, lvl: usize, pos: u64) -> Node {
+        let v = &self.sibs[lvl];
+        v.binary_search_by_key(&pos, |(p, _)| *p).map_or(self.empty[lvl], |k| v[k].1)
     }
 
     pub fn set(&mut self, idx: u32, pk: [u8; 32], bal: u64, nonce: u32) -> R<()> {
         ensure((idx as u64) < (1u64 << self.d), "leaf index beyond depth")?;
         self.leaves.insert(idx, Leaf { pk, bal, nonce });
-        let mut cur: Node = (leaf_hash(&pk, bal, nonce), bal);
-        let mut i = idx as u64;
-        self.nodes[0].insert(i, cur);
-        for lvl in 0..self.d as usize {
-            let sib = self.get(lvl, i ^ 1);
-            let (l, r) = if i % 2 == 0 { (cur, sib) } else { (sib, cur) };
-            let s = l.1.checked_add(r.1).ok_or(BatchRejected("sum overflow"))?;
-            cur = (node_hash(&l.0, &r.0, l.1, r.1), s);
-            i /= 2;
-            self.nodes[lvl + 1].insert(i, cur);
-        }
         Ok(())
     }
 
-    pub fn root(&self) -> Node {
-        self.get(self.d as usize, 0)
+    /// The root over the touched leaves and the witness siblings, level by level: a node whose two children are both
+    /// on touched paths combines them, otherwise the other child comes from the witness or is empty. Each node is
+    /// hashed once per call, so paths that share upper levels are not recomputed leaf by leaf.
+    pub fn root(&self) -> R<Node> {
+        let mut cur: Vec<(u64, Node)> =
+            self.leaves.iter().map(|(i, l)| (*i as u64, (leaf_hash(&l.pk, l.bal, l.nonce), l.bal))).collect();
+        if cur.is_empty() {
+            return Ok(self.sib(self.d as usize, 0));
+        }
+        for lvl in 0..self.d as usize {
+            let mut next = Vec::with_capacity((cur.len() + 1) / 2);
+            let mut k = 0;
+            while k < cur.len() {
+                let (pos, node) = cur[k];
+                let (l, r) = if pos % 2 == 1 {
+                    (self.sib(lvl, pos - 1), node)
+                } else if k + 1 < cur.len() && cur[k + 1].0 == pos + 1 {
+                    k += 1;
+                    (node, cur[k].1)
+                } else {
+                    (node, self.sib(lvl, pos + 1))
+                };
+                let s = l.1.checked_add(r.1).ok_or(BatchRejected("sum overflow"))?;
+                next.push((pos / 2, (node_hash(&l.0, &r.0, l.1, r.1), s)));
+                k += 1;
+            }
+            cur = next;
+        }
+        Ok(cur[0].1)
     }
 
     fn leaf(&self, idx: u32) -> R<Leaf> {
@@ -471,9 +518,13 @@ pub struct Transition {
 }
 
 pub fn run_program(b: &BridgeBatch) -> R<Transition> {
+    run_program_with(b, &mut Lift::Sqrt(Vec::new()))
+}
+
+pub fn run_program_with(b: &BridgeBatch, lift: &mut Lift) -> R<Transition> {
     let bid = &b.bid;
     let mut t = AccountTree::from_witness(b.depth, &b.leaves, &b.sibs)?;
-    let (old_root, old_sum) = t.root();
+    let (old_root, old_sum) = t.root()?;
     ensure(old_sum == b.old_value, "old value mismatch")?;
     let before = t.leaves.clone();
     let mut wds: Vec<(u64, Vec<u8>)> = Vec::new();
@@ -506,7 +557,7 @@ pub fn run_program(b: &BridgeBatch) -> R<Transition> {
         t.set(w.frm, l.pk, l.bal - amount, l.nonce.checked_add(1).ok_or(BatchRejected("nonce overflow"))?)?;
         wds.push((amount, w.dest.clone()));
     }
-    if !verify_schnorr_batch(&sigs.iter().map(|(_, pk, m, s)| (*pk, *m, *s)).collect::<Vec<_>>()) {
+    if !verify_schnorr_batch(&sigs.iter().map(|(_, pk, m, s)| (*pk, *m, *s)).collect::<Vec<_>>(), lift) {
         // name the first bad signature, as when each was checked in place
         return Err(BatchRejected(sigs.iter().find(|(_, pk, m, s)| !verify_schnorr(pk, s, m)).map_or("bad signature", |x| x.0)));
     }
@@ -559,7 +610,8 @@ pub fn run_program(b: &BridgeBatch) -> R<Transition> {
     let new_value = (b.old_value as i128) + (dsum as i128) + (rsum as i128) - (wd_total as i128);
     ensure((0..=u64::MAX as i128).contains(&new_value), "value out of range")?;
     let new_value = new_value as u64;
-    ensure(t.root().1 == new_value, "value mismatch")?;
+    let (new_root, new_sum) = t.root()?;
+    ensure(new_sum == new_value, "value mismatch")?;
     let changed: Vec<u32> = t.leaves.iter().filter(|(i, l)| before.get(i) != Some(l)).map(|(i, _)| *i).collect();
     ensure(!changed.iter().any(|i| (1..DUST).contains(&t.leaves[i].bal)), "dust balance")?;
     // DA (SPEC §8, Q5): each changed leaf as a change against its value before the batch. A key is written only for a
@@ -581,7 +633,7 @@ pub fn run_program(b: &BridgeBatch) -> R<Transition> {
     let mut t_rest = Vec::with_capacity(32 * 7 + 28);
     for p in [
         &old_root[..],
-        &t.root().0,
+        &new_root,
         &u64b(b.old_value),
         &u64b(new_value),
         &u32b(b.seq),
@@ -667,6 +719,17 @@ pub fn parse(input: &[u8]) -> R<BridgeBatch> {
 
 /// The journal: pi. The settle leaf computes pi and hashes it, which gives exactly the journal digest inside RISC
 /// Zero's ReceiptClaim, so the verifier derives the claim from it.
-pub fn journal(input: &[u8]) -> R<[u8; 32]> {
-    Ok(run_program(&parse(input)?)?.pi)
+pub fn journal(input: &[u8], hints: &[[u8; 32]]) -> R<[u8; 32]> {
+    Ok(run_program_with(&parse(input)?, &mut Lift::Hint(hints.iter()))?.pi)
+}
+
+/// The host's lift_x hints for `journal`: the y coordinates the native run computes, in the order the batch check
+/// lifts them (fewer if the batch is rejected before the check ends).
+pub fn hints(input: &[u8]) -> Vec<[u8; 32]> {
+    let mut lift = Lift::Sqrt(Vec::new());
+    let _ = parse(input).and_then(|b| run_program_with(&b, &mut lift));
+    match lift {
+        Lift::Sqrt(ys) => ys,
+        Lift::Hint(_) => unreachable!(),
+    }
 }

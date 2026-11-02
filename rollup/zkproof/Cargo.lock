@@ -468,6 +468,7 @@ name = "bridge-host"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "bridge-core",
  "bridge-methods",
  "bytemuck",
  "hex",
