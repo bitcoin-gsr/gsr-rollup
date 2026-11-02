@@ -10,10 +10,10 @@ use k256::elliptic_curve::{
     group::Group,
     ops::{LinearCombination, Reduce},
     point::{AffineCoordinates, DecompactPoint},
-    sec1::{FromEncodedPoint, ToEncodedPoint},
+    sec1::ToEncodedPoint,
     PrimeField,
 };
-use k256::{AffinePoint, EncodedPoint, FieldBytes, ProjectivePoint, Scalar, U256};
+use k256::{AffinePoint, FieldBytes, ProjectivePoint, Scalar, U256};
 use sha2::{Digest, Sha256};
 
 pub const DUST: u64 = 330;
@@ -48,6 +48,51 @@ fn tagged(tag: &[u8], data: &[&[u8]]) -> [u8; 32] {
     sha(&parts)
 }
 
+const SHA256_IV: [u32; 8] = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+
+fn compress(state: &mut [u32; 8], blocks: &[[u32; 16]]) {
+    use sha2::digest::{generic_array::GenericArray, typenum::U64};
+    // SAFETY: GenericArray<u8, U64> has the layout of [u8; 64]
+    sha2::compress256(state, unsafe { core::slice::from_raw_parts(blocks.as_ptr() as *const GenericArray<u8, U64>, blocks.len()) });
+}
+
+/// SHA-256 of `prefix` bytes already compressed into `state` (a multiple of 64) followed by `len` bytes that `fill`
+/// writes, through the compression function on a word-aligned buffer of B blocks, which must hold those bytes and the
+/// padding. RISC Zero's accelerator copies unaligned blocks into a fresh vector, and the digest wrapper adds its own
+/// buffering; the hashes of the tree and of the signature batch skip both.
+fn sha_cont<const B: usize>(state: &[u32; 8], prefix: usize, len: usize, fill: impl FnOnce(&mut [u8])) -> [u8; 32] {
+    let mut w = [[0u32; 16]; B];
+    // SAFETY: B × 64 initialised bytes, u8 has no alignment requirement
+    let buf = unsafe { core::slice::from_raw_parts_mut(w.as_mut_ptr() as *mut u8, 64 * B) };
+    fill(&mut buf[..len]);
+    buf[len] = 0x80;
+    buf[64 * B - 8..].copy_from_slice(&(8 * (prefix + len) as u64).to_be_bytes());
+    let mut state = *state;
+    compress(&mut state, &w);
+    let mut out = [0u8; 32];
+    for (o, s) in out.chunks_exact_mut(4).zip(state) {
+        o.copy_from_slice(&s.to_be_bytes());
+    }
+    out
+}
+
+fn sha_aligned<const B: usize>(len: usize, fill: impl FnOnce(&mut [u8])) -> [u8; 32] {
+    sha_cont::<B>(&SHA256_IV, 0, len, fill)
+}
+
+/// The state after the 64-byte prefix tag_hash ‖ tag_hash of a BIP 340 tagged hash.
+fn tag_midstate(tag: &[u8]) -> [u32; 8] {
+    let t = sha(&[tag]);
+    let mut w = [[0u32; 16]; 1];
+    // SAFETY: 64 initialised bytes
+    let buf = unsafe { core::slice::from_raw_parts_mut(w.as_mut_ptr() as *mut u8, 64) };
+    buf[..32].copy_from_slice(&t);
+    buf[32..].copy_from_slice(&t);
+    let mut state = SHA256_IV;
+    compress(&mut state, &w);
+    state
+}
+
 // ---------------------------------------------------------------------------------------------
 // secp256k1 (test_framework.key semantics)
 
@@ -77,33 +122,32 @@ fn lift_x(x: &[u8]) -> Option<AffinePoint> {
 
 /// Where the batch check gets its lift_x points: each signature's R, and each key's P at its first use, in that
 /// order. Natively (`Sqrt`) it takes the square root and records y. The guest (`Hint`) takes the recorded y from
-/// the host and checks y < p, y even and y² = x³ + 7, a few multiplications instead of a square root (28.9k
-/// cycles). x has exactly one such y, so the point is lift_x(x); a wrong or missing hint makes the batch check
-/// fail, never pass.
+/// the host and checks y < p, y even and y² = x³ + 7 (`ec::Pt::from_xy`), a few multiplications instead of a
+/// square root (28.9k cycles). x has exactly one such y, so the point is lift_x(x); a wrong or missing hint makes
+/// the batch check fail, never pass.
 pub enum Lift<'a> {
     Sqrt(Vec<[u8; 32]>),
     Hint(std::slice::Iter<'a, [u8; 32]>),
 }
 
 impl Lift<'_> {
-    fn lift(&mut self, x: &[u8]) -> Option<AffinePoint> {
+    fn lift(&mut self, x: &[u8; 32]) -> Option<ec::Pt> {
         match self {
             Lift::Sqrt(ys) => {
                 let p = lift_x(x)?;
                 ys.push(p.to_encoded_point(false).y()?.as_slice().try_into().ok()?);
-                Some(p)
+                Some(ec::Pt::from(&p))
             }
             Lift::Hint(ys) => {
                 let y = ys.next().filter(|y| y[31] & 1 == 0)?;
-                let pt = EncodedPoint::from_affine_coordinates(FieldBytes::from_slice(x), FieldBytes::from_slice(y), false);
-                AffinePoint::from_encoded_point(&pt).into()
+                ec::Pt::from_xy(x, y)
             }
         }
     }
 }
 
 /// BIP 340 batch verification, all or nothing. With a_1 = 1 and a_i (i > 1) 128-bit integers derived from a hash
-/// of every (pk, msg, sig), it checks (Σ a_i s_i)·G − Σ a_i·R_i − Σ (a_i e_i)·P_i = 0 with one multi-scalar
+/// of every (pk, msg, sig), it checks Σ a_i·R_i + Σ (a_i e_i)·P_i − (Σ a_i s_i)·G = 0 with one multi-scalar
 /// multiplication, instead of s·G − e·P per signature (two separate scalar multiplications in the zkVM). The
 /// a_i depend on all inputs, so a batch with an invalid signature passes with probability about 2^-127 for
 /// each set of inputs a prover tries. If every signature passes verify_schnorr, the batch passes.
@@ -119,27 +163,37 @@ pub fn verify_schnorr_batch(items: &[([u8; 32], [u8; 32], [u8; 64])], lift: &mut
         h.update(sig);
     }
     let seed: [u8; 32] = h.finalize().into();
-    let mut terms: Vec<(AffinePoint, Scalar)> = Vec::with_capacity(2 * items.len() + 1);
+    let challenge = tag_midstate(b"BIP0340/challenge");
+    let mut terms: Vec<(ec::Pt, Scalar)> = Vec::with_capacity(2 * items.len() + 1);
     let mut key_term: BTreeMap<[u8; 32], usize> = BTreeMap::new();
     let mut s_sum = Scalar::ZERO;
     for (i, (pk, msg, sig)) in items.iter().enumerate() {
-        let Some(r) = lift.lift(&sig[..32]) else {
+        let Some(r) = lift.lift(sig[..32].try_into().unwrap()) else {
             return false;
         };
         let Some(s) = Option::<Scalar>::from(Scalar::from_repr(*FieldBytes::from_slice(&sig[32..]))) else {
             return false;
         };
-        let e = <Scalar as Reduce<U256>>::reduce_bytes(&FieldBytes::from(tagged(b"BIP0340/challenge", &[&sig[..32], pk, msg])));
+        let e = sha_cont::<2>(&challenge, 64, 96, |b| {
+            b[..32].copy_from_slice(&sig[..32]);
+            b[32..64].copy_from_slice(pk);
+            b[64..].copy_from_slice(msg);
+        });
+        let e = <Scalar as Reduce<U256>>::reduce_bytes(&FieldBytes::from(e));
         let a = if i == 0 {
             Scalar::ONE
         } else {
             let mut b = [0u8; 32];
-            b[16..].copy_from_slice(&sha(&[&seed, &u32b(i as u32)])[..16]);
+            let h = sha_aligned::<1>(36, |b| {
+                b[..32].copy_from_slice(&seed);
+                b[32..].copy_from_slice(&u32b(i as u32));
+            });
+            b[16..].copy_from_slice(&h[..16]);
             b[31] |= 1; // never zero
             Scalar::from_repr(b.into()).unwrap()
         };
         s_sum += a * s;
-        terms.push((-r, a));
+        terms.push((r, a));
         match key_term.get(pk) {
             Some(&j) => terms[j].1 += a * e, // one term per key: a sender's transfers share it
             None => {
@@ -147,52 +201,139 @@ pub fn verify_schnorr_batch(items: &[([u8; 32], [u8; 32], [u8; 64])], lift: &mut
                     return false;
                 };
                 key_term.insert(*pk, terms.len());
-                terms.push((-p, a * e));
+                terms.push((p, a * e));
             }
         }
     }
-    terms.push((AffinePoint::GENERATOR, s_sum));
-    msm(&terms).is_identity()
+    // negate the one G scalar rather than every R and P
+    terms.push((ec::Pt::from(&AffinePoint::GENERATOR), -s_sum));
+    msm(&terms)
 }
 
-/// Σ k_i·P_i by Pippenger's bucket method: per c-bit window, each point is added once to the bucket of its digit,
-/// and the buckets are summed with a running sum; the windows share one chain of doublings.
-fn msm(terms: &[(AffinePoint, Scalar)]) -> ec::Pt {
+/// A point that is written alternately into two slots: an addition reads one and writes the other, so no 68-byte
+/// point is copied (copies were a quarter of the guest's cycles).
+#[derive(Clone, Copy)]
+struct Acc([ec::Pt; 2], usize);
+
+impl Acc {
+    const ID: Acc = Acc([ec::Pt::ID; 2], 0);
+
+    fn get(&self) -> &ec::Pt {
+        &self.0[self.1]
+    }
+
+    fn add(&mut self, p: &ec::Pt) {
+        let [a, b] = &mut self.0;
+        if self.1 == 0 { a.add_into(p, b) } else { b.add_into(p, a) }
+        self.1 ^= 1;
+    }
+
+    fn dbl(&mut self) {
+        let [a, b] = &mut self.0;
+        if self.1 == 0 { a.dbl_into(b) } else { b.dbl_into(a) }
+        self.1 ^= 1;
+    }
+}
+
+/// Whether Σ k_i·P_i = 0, by Pippenger's bucket method with signed digits: per c-bit window, each point (or its
+/// negation, for a negative digit) is added once to the bucket of its digit's magnitude, and the 2^(c-1) buckets are
+/// summed with a running sum; the windows share one chain of doublings. A bucket's first point is kept by reference,
+/// so it is not copied either.
+fn msm(terms: &[(ec::Pt, Scalar)]) -> bool {
     let n = terms.len();
-    let c = (1..=16).min_by_key(|&c| (256 + c - 1) / c * (n + (2 << c))).unwrap();
-    let windows = (256 + c - 1) / c;
-    let pts: Vec<ec::Pt> = terms.iter().map(|(p, _)| ec::Pt::from(p)).collect();
-    // the scalars' c-bit digits, window-major: digits[w * n + i]
-    let mut digits = vec![0u16; windows * n];
-    for (i, (_, k)) in terms.iter().enumerate() {
-        let be: [u8; 32] = k.to_bytes().into();
-        let limb = |j: usize| if j < 4 { u64::from_be_bytes(be[24 - 8 * j..32 - 8 * j].try_into().unwrap()) } else { 0 };
-        for w in 0..windows {
+    // the scalars as little-endian 64-bit limbs, and their bit lengths (the R terms' a_i have 128 bits)
+    let limbs: Vec<[u64; 4]> = terms
+        .iter()
+        .map(|(_, k)| {
+            let be: [u8; 32] = k.to_bytes().into();
+            core::array::from_fn(|j| u64::from_be_bytes(be[24 - 8 * j..32 - 8 * j].try_into().unwrap()))
+        })
+        .collect();
+    let bits: Vec<usize> = limbs.iter().map(|l| (0..4).rev().find(|&j| l[j] != 0).map_or(0, |j| 64 * j + 64 - l[j].leading_zeros() as usize)).collect();
+    // window size: point additions into buckets (a digit per window up to one bit above the scalar, for the carry)
+    // plus two per bucket and window to sum them
+    let cost = |c: usize| bits.iter().map(|b| (b + c) / c).sum::<usize>() + (257 + c - 1) / c * (1 << c);
+    let c = (2..=16).min_by_key(|&c| cost(c)).unwrap();
+    let windows = (257 + c - 1) / c; // 257 bits: the last carry fits
+    let half = 1i32 << (c - 1);
+    // the terms by their number of windows, most first (a counting sort), so that the terms whose digit at window w
+    // can be nonzero are the prefix active[w], and the upper windows skip the R terms
+    let tops: Vec<usize> = bits.iter().map(|b| (b + c) / c).collect();
+    let mut start = vec![0usize; windows + 2];
+    for &t in &tops {
+        start[t] += 1;
+    }
+    let active: Vec<usize> = (0..windows).map(|w| start[w + 1..].iter().sum()).collect();
+    let mut next = 0;
+    for t in (0..=windows).rev() {
+        let k = start[t];
+        start[t] = next;
+        next += k;
+    }
+    let mut order = vec![0usize; n];
+    for (i, &t) in tops.iter().enumerate() {
+        order[start[t]] = i;
+        start[t] += 1;
+    }
+    // signed digits in (-2^(c-1), 2^(c-1)], window-major: digits[w * n + i] for the i-th term in that order
+    let mut digits = vec![0i16; windows * n];
+    for (i, &o) in order.iter().enumerate() {
+        let l = &limbs[o];
+        let limb = |j: usize| if j < 4 { l[j] } else { 0 };
+        let mut carry = 0;
+        for w in 0..tops[o] {
             let (j, o) = (w * c / 64, w * c % 64);
             let v = if o + c > 64 { limb(j) >> o | limb(j + 1) << (64 - o) } else { limb(j) >> o };
-            digits[w * n + i] = (v & ((1 << c) - 1)) as u16;
+            let mut d = (v & ((1 << c) - 1)) as i32 + carry;
+            carry = (d > half) as i32;
+            d -= carry << c;
+            digits[w * n + i] = d as i16;
         }
     }
-    let mut acc = ec::Pt::ID;
-    let mut buckets = vec![ec::Pt::ID; (1 << c) - 1];
+    // in the sorted order: pts[i] and pts[n + i] = -pts[i]
+    let pts: Vec<ec::Pt> = order.iter().map(|&o| terms[o].0).chain(order.iter().map(|&o| terms[o].0.neg())).collect();
+    const EMPTY: u32 = u32::MAX;
+    const SUM: u32 = u32::MAX - 1;
+    // per bucket: EMPTY, the index of its one point in pts, or SUM (its value is in `sums`)
+    let mut tag = vec![EMPTY; half as usize];
+    let mut sums = vec![Acc::ID; half as usize];
+    let mut acc = Acc::ID;
     for w in (0..windows).rev() {
-        for _ in 0..c {
-            acc.dbl();
-        }
-        buckets.fill(ec::Pt::ID);
-        for (p, &d) in pts.iter().zip(&digits[w * n..(w + 1) * n]) {
-            if d != 0 {
-                buckets[d as usize - 1].add(p);
+        if !acc.get().is_identity() {
+            for _ in 0..c {
+                acc.dbl();
             }
         }
-        let (mut run, mut sum) = (ec::Pt::ID, ec::Pt::ID);
-        for b in buckets.iter().rev() {
-            run.add(b);
-            sum.add(&run);
+        tag.fill(EMPTY);
+        for (i, &d) in digits[w * n..w * n + active[w]].iter().enumerate() {
+            if d == 0 {
+                continue;
+            }
+            let (b, r) = ((d.unsigned_abs() - 1) as usize, if d > 0 { i } else { n + i });
+            match tag[b] {
+                EMPTY => tag[b] = r as u32,
+                SUM => sums[b].add(&pts[r]),
+                q => {
+                    pts[q as usize].add_into(&pts[r], &mut sums[b].0[0]);
+                    sums[b].1 = 0;
+                    tag[b] = SUM;
+                }
+            }
         }
-        acc.add(&sum);
+        let (mut run, mut sum) = (Acc::ID, Acc::ID);
+        for b in (0..half as usize).rev() {
+            match tag[b] {
+                EMPTY => {}
+                SUM => run.add(sums[b].get()),
+                q => run.add(&pts[q as usize]),
+            }
+            if !run.get().is_identity() {
+                sum.add(run.get());
+            }
+        }
+        acc.add(sum.get());
     }
-    acc
+    acc.get().is_identity()
 }
 
 /// Points for the MSM: RISC Zero's accelerated affine secp256k1 arithmetic in the guest, k256 natively. The
@@ -201,9 +342,32 @@ fn msm(terms: &[(AffinePoint, Scalar)]) -> ec::Pt {
 mod ec {
     use k256::elliptic_curve::sec1::ToEncodedPoint;
     use risc0_bigint2::ec::{AffinePoint as B, Secp256k1Curve};
+    use risc0_bigint2::field::{modadd_256, modmul_256};
+
+    /// secp256k1's p as little-endian u32 words
+    const P: [u32; 8] = [0xFFFFFC2F, 0xFFFFFFFE, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF];
 
     #[derive(Clone, Copy)]
     pub struct Pt(B<8, Secp256k1Curve>);
+
+    /// little-endian u32 words of a big-endian coordinate
+    fn words(be: &[u8]) -> [u32; 8] {
+        core::array::from_fn(|i| u32::from_le_bytes([be[31 - 4 * i], be[30 - 4 * i], be[29 - 4 * i], be[28 - 4 * i]]))
+    }
+
+    // word loops: the slice comparisons went through memcmp
+    fn less(a: &[u32; 8], b: &[u32; 8]) -> bool {
+        for i in (0..8).rev() {
+            if a[i] != b[i] {
+                return a[i] < b[i];
+            }
+        }
+        false
+    }
+
+    fn eq(a: &[u32; 8], b: &[u32; 8]) -> bool {
+        (0..8).all(|i| a[i] == b[i])
+    }
 
     impl Pt {
         pub const ID: Pt = Pt(B::IDENTITY);
@@ -213,22 +377,45 @@ mod ec {
             let (Some(x), Some(y)) = (e.x(), e.y()) else {
                 return Pt::ID;
             };
-            // little-endian u32 words of the big-endian coordinates
-            let words = |be: &[u8]| -> [u32; 8] {
-                core::array::from_fn(|i| u32::from_le_bytes([be[31 - 4 * i], be[30 - 4 * i], be[29 - 4 * i], be[28 - 4 * i]]))
-            };
             Pt(B::new_unchecked(words(x), words(y)))
         }
 
-        // In place: a point is 68 bytes, and copying results out cost a third of the MSM's cycles.
-        pub fn add(&mut self, o: &Pt) {
-            let a = self.0;
-            a.add(&o.0, &mut self.0);
+        /// (x, y) if x < p, y < p and y² = x³ + 7
+        pub fn from_xy(x: &[u8; 32], y: &[u8; 32]) -> Option<Pt> {
+            let (x, y) = (words(x), words(y));
+            if !less(&x, &P) || !less(&y, &P) {
+                return None;
+            }
+            let (mut y2, mut x2, mut x3, mut rhs) = ([0u32; 8], [0u32; 8], [0u32; 8], [0u32; 8]);
+            modmul_256(&y, &y, &P, &mut y2);
+            modmul_256(&x, &x, &P, &mut x2);
+            modmul_256(&x2, &x, &P, &mut x3);
+            modadd_256(&x3, &[7, 0, 0, 0, 0, 0, 0, 0], &P, &mut rhs);
+            eq(&y2, &rhs).then(|| Pt(B::new_unchecked(x, y)))
         }
 
-        pub fn dbl(&mut self) {
-            let a = self.0;
-            a.double(&mut self.0);
+        /// (x, p - y); secp256k1 has no point with y = 0
+        pub fn neg(&self) -> Pt {
+            let Some([x, y]) = self.0.as_u32s() else {
+                return Pt::ID;
+            };
+            let mut ny = [0u32; 8];
+            let mut borrow = 0u64;
+            for i in 0..8 {
+                let d = P[i] as u64 - y[i] as u64 - borrow;
+                ny[i] = d as u32;
+                borrow = (d >> 63) & 1;
+            }
+            Pt(B::new_unchecked(*x, ny))
+        }
+
+        /// out = self + o (out must not alias either operand)
+        pub fn add_into(&self, o: &Pt, out: &mut Pt) {
+            self.0.add(&o.0, &mut out.0);
+        }
+
+        pub fn dbl_into(&self, out: &mut Pt) {
+            self.0.double(&mut out.0);
         }
 
         pub fn is_identity(&self) -> bool {
@@ -240,7 +427,8 @@ mod ec {
 #[cfg(not(all(target_os = "zkvm", target_arch = "riscv32")))]
 mod ec {
     use k256::elliptic_curve::group::Group;
-    use k256::ProjectivePoint;
+    use k256::elliptic_curve::sec1::FromEncodedPoint;
+    use k256::{AffinePoint, EncodedPoint, FieldBytes, ProjectivePoint};
 
     #[derive(Clone, Copy)]
     pub struct Pt(ProjectivePoint);
@@ -248,16 +436,26 @@ mod ec {
     impl Pt {
         pub const ID: Pt = Pt(ProjectivePoint::IDENTITY);
 
-        pub fn from(p: &k256::AffinePoint) -> Pt {
+        pub fn from(p: &AffinePoint) -> Pt {
             Pt(ProjectivePoint::from(*p))
         }
 
-        pub fn add(&mut self, o: &Pt) {
-            self.0 += o.0;
+        /// (x, y) if x < p, y < p and y² = x³ + 7
+        pub fn from_xy(x: &[u8; 32], y: &[u8; 32]) -> Option<Pt> {
+            let e = EncodedPoint::from_affine_coordinates(FieldBytes::from_slice(x), FieldBytes::from_slice(y), false);
+            Option::<AffinePoint>::from(AffinePoint::from_encoded_point(&e)).map(|p| Pt::from(&p))
         }
 
-        pub fn dbl(&mut self) {
-            self.0 = self.0.double();
+        pub fn neg(&self) -> Pt {
+            Pt(-self.0)
+        }
+
+        pub fn add_into(&self, o: &Pt, out: &mut Pt) {
+            out.0 = self.0 + o.0;
+        }
+
+        pub fn dbl_into(&self, out: &mut Pt) {
+            out.0 = self.0.double();
         }
 
         pub fn is_identity(&self) -> bool {
@@ -287,11 +485,22 @@ fn varint(out: &mut Vec<u8>, mut n: u64) {
 }
 
 pub fn leaf_hash(pk: &[u8; 32], bal: u64, nonce: u32) -> [u8; 32] {
-    sha(&[&[0], pk, &u64b(bal), &u32b(nonce)])
+    sha_aligned::<1>(45, |b| {
+        b[0] = 0;
+        b[1..33].copy_from_slice(pk);
+        b[33..41].copy_from_slice(&u64b(bal));
+        b[41..45].copy_from_slice(&u32b(nonce));
+    })
 }
 
 pub fn node_hash(l: &[u8; 32], r: &[u8; 32], sl: u64, sr: u64) -> [u8; 32] {
-    sha(&[&[1], l, r, &u64b(sl), &u64b(sr)])
+    sha_aligned::<2>(81, |b| {
+        b[0] = 1;
+        b[1..33].copy_from_slice(l);
+        b[33..65].copy_from_slice(r);
+        b[65..73].copy_from_slice(&u64b(sl));
+        b[73..81].copy_from_slice(&u64b(sr));
+    })
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -312,8 +521,9 @@ pub struct AccountTree {
     empty: Vec<Node>,
     /// The witness nodes off the touched paths, per level, ascending by position.
     sibs: Vec<Vec<(u64, Node)>>,
-    /// The touched leaves; an empty slot is `EMPTY`. Any other index is not in the input.
-    pub leaves: BTreeMap<u32, Leaf>,
+    /// The touched leaves, ascending by index; an empty slot is `EMPTY`. Any other index is not in the input, and
+    /// the set of indices is fixed once the witness is read.
+    pub leaves: Vec<(u32, Leaf)>,
 }
 
 impl AccountTree {
@@ -324,7 +534,7 @@ impl AccountTree {
             let (h, _) = *empty.last().unwrap();
             empty.push((node_hash(&h, &h, 0, 0), 0));
         }
-        Ok(AccountTree { d, empty, sibs: vec![Vec::new(); d as usize + 1], leaves: BTreeMap::new() })
+        Ok(AccountTree { d, empty, sibs: vec![Vec::new(); d as usize + 1], leaves: Vec::new() })
     }
 
     /// The tree before the batch, from a witness (Q12): the touched leaves with their values (`EMPTY` for a slot a new
@@ -343,58 +553,69 @@ impl AccountTree {
             last = Some((*lvl, *pos));
         }
         let mut last: Option<u32> = None;
+        t.leaves.reserve(leaves.len());
         for (i, l) in leaves {
             ensure(last.map_or(true, |p| *i > p), "leaf indices not ascending")?;
-            t.set(*i, l.pk, l.bal, l.nonce)?;
+            ensure((*i as u64) < (1u64 << d), "leaf index beyond depth")?;
+            t.leaves.push((*i, *l));
             last = Some(*i);
         }
         Ok(t)
     }
 
-    fn sib(&self, lvl: usize, pos: u64) -> Node {
+    fn sib(&self, lvl: usize, pos: u64) -> &Node {
         let v = &self.sibs[lvl];
-        v.binary_search_by_key(&pos, |(p, _)| *p).map_or(self.empty[lvl], |k| v[k].1)
+        v.binary_search_by_key(&pos, |(p, _)| *p).map_or(&self.empty[lvl], |k| &v[k].1)
     }
 
+    fn pos(&self, idx: u32) -> R<usize> {
+        self.leaves.binary_search_by_key(&idx, |(i, _)| *i).map_err(|_| BatchRejected("account not in the witness"))
+    }
+
+    /// Overwrite a leaf of the witness.
     pub fn set(&mut self, idx: u32, pk: [u8; 32], bal: u64, nonce: u32) -> R<()> {
-        ensure((idx as u64) < (1u64 << self.d), "leaf index beyond depth")?;
-        self.leaves.insert(idx, Leaf { pk, bal, nonce });
+        let k = self.pos(idx)?;
+        self.leaves[k].1 = Leaf { pk, bal, nonce };
         Ok(())
     }
 
     /// The root over the touched leaves and the witness siblings, level by level: a node whose two children are both
     /// on touched paths combines them, otherwise the other child comes from the witness or is empty. Each node is
-    /// hashed once per call, so paths that share upper levels are not recomputed leaf by leaf.
+    /// hashed once per call, so paths that share upper levels are not recomputed leaf by leaf. A level is written over
+    /// the one below it in place.
     pub fn root(&self) -> R<Node> {
+        if self.leaves.is_empty() {
+            return Ok(*self.sib(self.d as usize, 0));
+        }
+        fn parent(l: &Node, r: &Node) -> R<Node> {
+            let s = l.1.checked_add(r.1).ok_or(BatchRejected("sum overflow"))?;
+            Ok((node_hash(&l.0, &r.0, l.1, r.1), s))
+        }
         let mut cur: Vec<(u64, Node)> =
             self.leaves.iter().map(|(i, l)| (*i as u64, (leaf_hash(&l.pk, l.bal, l.nonce), l.bal))).collect();
-        if cur.is_empty() {
-            return Ok(self.sib(self.d as usize, 0));
-        }
         for lvl in 0..self.d as usize {
-            let mut next = Vec::with_capacity((cur.len() + 1) / 2);
-            let mut k = 0;
+            let (mut k, mut m) = (0, 0);
             while k < cur.len() {
-                let (pos, node) = cur[k];
-                let (l, r) = if pos % 2 == 1 {
-                    (self.sib(lvl, pos - 1), node)
+                let pos = cur[k].0;
+                let node = if pos % 2 == 1 {
+                    parent(self.sib(lvl, pos - 1), &cur[k].1)?
                 } else if k + 1 < cur.len() && cur[k + 1].0 == pos + 1 {
                     k += 1;
-                    (node, cur[k].1)
+                    parent(&cur[k - 1].1, &cur[k].1)?
                 } else {
-                    (node, self.sib(lvl, pos + 1))
+                    parent(&cur[k].1, self.sib(lvl, pos + 1))?
                 };
-                let s = l.1.checked_add(r.1).ok_or(BatchRejected("sum overflow"))?;
-                next.push((pos / 2, (node_hash(&l.0, &r.0, l.1, r.1), s)));
+                cur[m] = (pos / 2, node);
+                m += 1;
                 k += 1;
             }
-            cur = next;
+            cur.truncate(m);
         }
         Ok(cur[0].1)
     }
 
     fn leaf(&self, idx: u32) -> R<Leaf> {
-        self.leaves.get(&idx).copied().ok_or(BatchRejected("account not in the witness"))
+        Ok(self.leaves[self.pos(idx)?].1)
     }
 }
 
@@ -429,7 +650,15 @@ pub fn standard_dest(spk: &[u8]) -> bool {
 // L2 messages
 
 pub fn transfer_msg(bid: &[u8; 32], frm: u32, to_pk: &[u8; 32], amount: u64, nonce: u32) -> [u8; 32] {
-    sha(&[b"gsr-bridge/v1/transfer", bid, &u32b(frm), to_pk, &u64b(amount), &u32b(nonce)])
+    const TAG: &[u8; 22] = b"gsr-bridge/v1/transfer";
+    sha_aligned::<2>(102, |b| {
+        b[..22].copy_from_slice(TAG);
+        b[22..54].copy_from_slice(bid);
+        b[54..58].copy_from_slice(&u32b(frm));
+        b[58..90].copy_from_slice(to_pk);
+        b[90..98].copy_from_slice(&u64b(amount));
+        b[98..102].copy_from_slice(&u32b(nonce));
+    })
 }
 
 pub fn withdraw_msg(bid: &[u8; 32], frm: u32, amount: u64, dest: &[u8], nonce: u32) -> R<[u8; 32]> {
@@ -530,8 +759,11 @@ pub fn run_program_with(b: &BridgeBatch, lift: &mut Lift) -> R<Transition> {
     let mut wds: Vec<(u64, Vec<u8>)> = Vec::new();
     let mut dep_recs = Vec::new();
     let mut dsum: u64 = 0;
-    // transfer and withdrawal signatures, checked together after the loops (a bad one rejects the batch either way)
-    let mut sigs: Vec<(&'static str, [u8; 32], [u8; 32], [u8; 64])> = Vec::new();
+    // transfer and withdrawal signatures (pk, msg, sig), checked together after the loops (a bad one rejects the batch
+    // either way), and what a bad one rejects as
+    let n_sigs = b.transfers.len() + b.withdrawals.len();
+    let mut sigs: Vec<([u8; 32], [u8; 32], [u8; 64])> = Vec::with_capacity(n_sigs);
+    let mut why: Vec<&'static str> = Vec::with_capacity(n_sigs);
     for d in &b.deposits {
         ensure(d.dep.len() == DEP_LEN, "deposit length")?;
         ensure(&d.dep[0..32] == bid, "deposit for another bridge")?;
@@ -544,22 +776,24 @@ pub fn run_program_with(b: &BridgeBatch, lift: &mut Lift) -> R<Transition> {
     for x in &b.transfers {
         let l = t.leaf(x.frm)?;
         ensure(x.nonce == l.nonce && l.bal >= x.amount, "bad transfer")?;
-        sigs.push(("bad transfer", l.pk, transfer_msg(bid, x.frm, &x.to_pk, x.amount, x.nonce), x.sig));
+        sigs.push((l.pk, transfer_msg(bid, x.frm, &x.to_pk, x.amount, x.nonce), x.sig));
+        why.push("bad transfer");
         t.set(x.frm, l.pk, l.bal - x.amount, l.nonce.checked_add(1).ok_or(BatchRejected("nonce overflow"))?)?;
         credit(&mut t, x.to, x.to_pk, x.amount)?;
     }
     for w in &b.withdrawals {
         let l = t.leaf(w.frm)?;
         ensure(w.nonce == l.nonce && l.bal >= w.amount, "bad withdrawal")?;
-        sigs.push(("bad withdrawal", l.pk, withdraw_msg(bid, w.frm, w.amount, &w.dest, w.nonce)?, w.sig));
+        sigs.push((l.pk, withdraw_msg(bid, w.frm, w.amount, &w.dest, w.nonce)?, w.sig));
+        why.push("bad withdrawal");
         ensure(w.amount >= DUST && standard_dest(&w.dest), "non-standard withdrawal")?;
         let amount = sweep(l.bal, w.amount);
         t.set(w.frm, l.pk, l.bal - amount, l.nonce.checked_add(1).ok_or(BatchRejected("nonce overflow"))?)?;
         wds.push((amount, w.dest.clone()));
     }
-    if !verify_schnorr_batch(&sigs.iter().map(|(_, pk, m, s)| (*pk, *m, *s)).collect::<Vec<_>>(), lift) {
+    if !verify_schnorr_batch(&sigs, lift) {
         // name the first bad signature, as when each was checked in place
-        return Err(BatchRejected(sigs.iter().find(|(_, pk, m, s)| !verify_schnorr(pk, s, m)).map_or("bad signature", |x| x.0)));
+        return Err(BatchRejected(sigs.iter().zip(&why).find(|((pk, m, s), _)| !verify_schnorr(pk, s, m)).map_or("bad signature", |x| x.1)));
     }
     let mut req_recs = Vec::new();
     let mut rsum: u64 = 0;
@@ -612,15 +846,16 @@ pub fn run_program_with(b: &BridgeBatch, lift: &mut Lift) -> R<Transition> {
     let new_value = new_value as u64;
     let (new_root, new_sum) = t.root()?;
     ensure(new_sum == new_value, "value mismatch")?;
-    let changed: Vec<u32> = t.leaves.iter().filter(|(i, l)| before.get(i) != Some(l)).map(|(i, _)| *i).collect();
-    ensure(!changed.iter().any(|i| (1..DUST).contains(&t.leaves[i].bal)), "dust balance")?;
+    // the witness's leaves keep their indices and order, so `before` lines up with `t.leaves`
+    let changed: Vec<usize> = (0..before.len()).filter(|&k| t.leaves[k].1 != before[k].1).collect();
+    ensure(!changed.iter().any(|&k| (1..DUST).contains(&t.leaves[k].1.bal)), "dust balance")?;
     // DA (SPEC §8, Q5): each changed leaf as a change against its value before the batch. A key is written only for a
     // slot that was empty: credit never changes the key of a taken slot, and nonces only grow.
     let mut da = Vec::new();
     varint(&mut da, changed.len() as u64);
     let mut prev = 0;
-    for i in &changed {
-        let (l, b) = (&t.leaves[i], &before[i]);
+    for &k in &changed {
+        let ((i, l), b) = (&t.leaves[k], &before[k].1);
         let new = *b == EMPTY;
         varint(&mut da, (i - prev) as u64);
         varint(&mut da, ((l.nonce - b.nonce) as u64) << 1 | new as u64);
@@ -688,8 +923,13 @@ impl<'a> Cur<'a> {
         Ok(self.take(n)?.to_vec())
     }
     fn list<T>(&mut self, f: impl Fn(&mut Self) -> R<T>) -> R<Vec<T>> {
-        let n = self.u32()?;
-        (0..n).map(|_| f(self)).collect()
+        let n = self.u32()? as usize;
+        // every item takes at least one byte, so the rest of the input bounds the allocation
+        let mut v = Vec::with_capacity(n.min(self.0.len()));
+        for _ in 0..n {
+            v.push(f(self)?);
+        }
+        Ok(v)
     }
 }
 
@@ -731,5 +971,45 @@ pub fn hints(input: &[u8]) -> Vec<[u8; 32]> {
     match lift {
         Lift::Sqrt(ys) => ys,
         Lift::Hint(_) => unreachable!(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn scalar(tag: &[u8], i: usize) -> Scalar {
+        <Scalar as Reduce<U256>>::reduce_bytes(&FieldBytes::from(sha(&[tag, &u32b(i as u32)])))
+    }
+
+    /// The signed-digit MSM against k256: Σ k_i·(r_i·G) − (Σ k_i r_i)·G is the identity, and is not once one scalar is
+    /// off by one. The sizes give window widths from 2 to 9 bits; the scalars mix 256-bit, 128-bit (the batch check's
+    /// a_i), zero, n − 1 (every digit negative, carries all the way up) and 0x80 bytes (digits exactly 2^(c-1)).
+    #[test]
+    fn msm_matches_k256() {
+        for n in [1, 2, 3, 5, 9, 17, 40, 120, 300, 700, 1500] {
+            let mut terms = Vec::new();
+            let mut total = Scalar::ZERO;
+            for i in 0..n {
+                let r = scalar(b"point", 1000 * n + i);
+                let k = match i % 5 {
+                    0 => scalar(b"k", i),
+                    1 => {
+                        let mut b = [0u8; 32];
+                        b[16..].copy_from_slice(&sha(&[b"a", &u32b(i as u32)])[..16]);
+                        Scalar::from_repr(b.into()).unwrap()
+                    }
+                    2 => Scalar::ZERO,
+                    3 => -Scalar::ONE,
+                    _ => Scalar::from_repr([0x80u8; 32].into()).unwrap(),
+                };
+                terms.push((ec::Pt::from(&(ProjectivePoint::GENERATOR * r).to_affine()), k));
+                total += k * r;
+            }
+            terms.push((ec::Pt::from(&AffinePoint::GENERATOR), -total));
+            assert!(msm(&terms), "n = {n}");
+            terms[n / 2].1 += Scalar::ONE;
+            assert!(!msm(&terms), "n = {n}, perturbed");
+        }
     }
 }
