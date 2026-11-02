@@ -1,28 +1,42 @@
 #!/usr/bin/env python3
-"""Compact rollup (gsr-bridge scale-monolith Q12): guest cycles with the witness input, against the whole-tree
-guest of branch main measured in measurements/scalability.json (gsr-bridge a460d2c).
-
-Measured here: guest cycles (`bridge-host exec`, executor only) vs accounts in the tree, depth and batch items.
-Derived: proving time per settlement and per transfer with the M4 Pro seconds per segment from scalability.json.
+"""Compact rollup (ported from gsr-bridge scale-monolith), against the whole-tree account rollup of branch main
+measured in measurements/scalability.json (gsr-bridge a460d2c):
+- Q12, guest cycles with the witness input: `bridge-host exec` (executor only) vs accounts in the tree, depth and
+  batch items;
+- Q5, diff-encoded on-chain data: the DA the program writes for 920 transfers in trees of 16,000 and 1,000,000
+  accounts and for a settlement that fills the room, and stand-in settlement weights (gsr consensus code) to show
+  that S grows by the DA's bytes;
+- a block-sized settlement: 400 kWU per transaction is policy, not consensus. Consensus allows 4 MB stack elements
+  in 0xc2 leaves and 4 MWU blocks, so a stand-in settlement whose DA fills a block with the real verifier is checked
+  with the consensus code.
+Derived: proving time per transfer with the M4 Pro seconds per segment from scalability.json; transfers per block.
 Writes measurements/compact_rollup.json.
 
-  python3 rollup/measure/compact_rollup.py      (after `RISC0_SKIP_METAL=1 cargo build --release` in rollup/zkproof)
+  DYLD_LIBRARY_PATH=rollup/build/capnp-shim python3 rollup/measure/compact_rollup.py
+      (after `RISC0_SKIP_METAL=1 cargo build --release` in rollup/zkproof)
 """
+import dataclasses
 import json
+import random
 import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
 ROLLUP = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROLLUP), str(ROLLUP / "zkproof"), str(ROLLUP / "tests")]
+sys.path[:0] = [str(ROLLUP), str(ROLLUP / "zkproof"), str(ROLLUP / "tests"), str(ROLLUP / "measure")]
 import paths  # noqa: E402
 import difftest as dt  # noqa: E402
 import ledger  # noqa: E402
-from gsrlib import sha  # noqa: E402
+import measure_costs  # noqa: E402
+import transactions  # noqa: E402
+from gsrlib import measure_txs, sha  # noqa: E402
+from test_framework.key import sign_schnorr  # noqa: E402
 
 M = paths.MEASUREMENTS
 CASES = ROLLUP / "zkproof/build/cases/compact"
 BLOCK_S, T_OP = 600, 144
+BLOCK_WEIGHT = 4_000_000
+OLD_DA_PER_ACCOUNT = 48          # idx u32 ‖ pk ‖ bal u64 ‖ nonce u32, before Q5
 
 
 def scenario(D, n, users=()):
@@ -91,20 +105,31 @@ def measure():
         "deposit_new_key": round(d("deposit_32", "deposit_8", 24)),
         "request_honoured": round(d("request_32", "request_8", 24)),
     })
+    # batch signature check: the cost per transfer falls with the batch (Pippenger); m distinct senders and recipients
+    many = [dt.k(f"compact batch {j}") for j in range(2 * 1024)]
+    base = execute(scenario(24, 16_000, many), "D24_N16000_batchbase")
+    per["transfer_by_batch_size"] = {}
+    for m in (16, 64, 256, 1024):
+        s = scenario(24, 16_000, many)
+        for j in range(m):
+            s.transfer(many[j], many[1024 + j][1], 1_000)
+        r = execute(s, f"D24_N16000_batch{m}")
+        rows[f"batch_{m}"] = r
+        per["transfer_by_batch_size"][m] = round((r["cycles_user"] - base["cycles_user"]) / m)
     per = {k: (round(v) if isinstance(v, float) else v) for k, v in per.items()}
     return list(rows.values()), per
 
 
 def records(da):
-    """Sizes of the DA's records, split into existing and new accounts (format: accounts.apply_leaves)."""
-    n, o = accounts.read_varint(da, 0)
+    """Sizes of the DA's records, split into existing and new accounts (format: ledger.apply_leaves)."""
+    n, o = ledger.read_varint(da, 0)
     out = {"existing": [], "new": []}
     for _ in range(n):
         start = o
-        _, o = accounts.read_varint(da, o)
-        f, o = accounts.read_varint(da, o)
+        _, o = ledger.read_varint(da, o)
+        f, o = ledger.read_varint(da, o)
         o += 32 if f & 1 else 0
-        _, o = accounts.read_varint(da, o)
+        _, o = ledger.read_varint(da, o)
         out["new" if f & 1 else "existing"].append(o - start)
     return out
 
@@ -155,13 +180,36 @@ def da_measure(room):
     return rows, tx
 
 
+def block_sized(settle_real, verifier_wu):
+    """A stand-in settlement whose DA fills a block once the real verifier's weight is added (random bytes: Script
+    only hashes the DA), checked with gsr consensus code."""
+    ws = {n: measure_costs.wallet(n) for n in ("creator", "sponsor")}
+    b = transactions.Bridge(3, 4)
+    t0 = ledger.AccountTree(24)
+    t0.set(0, measure_costs.l2("creator")[1], 10_000, 0)
+    b.genesis(ws["creator"], t0.root()[0], t0.total(), ledger.leaves_blob(t0), height=100, side=t0)
+    _, tr = ledger.run_program(b.bid, t0, b.head.utxo.value, 0, ledger.Batch(beneficiary=dt.BENEF))
+    n = BLOCK_WEIGHT - settle_real - 10_000                 # leave 10 kWU for the coinbase and header
+    tr = dataclasses.replace(tr, da=random.Random(7).randbytes(n))
+    S, Ss, _ = b.settle_tx(tr, [], [], ws["sponsor"], height=101, side=t0)
+    r = measure_txs([(S, Ss)])[0]
+    assert "error" not in r, r
+    row = {"da_bytes": n, "standin_weight": S.get_weight(), "standin_varops": r["varops"], "standin_budget": r["budget"],
+           "weight_with_real_verifier": S.get_weight() + verifier_wu}
+    print("  block-sized", row, flush=True)
+    return row
+
+
 def main():
     sc = json.loads((M / "scalability.json").read_text())
     rows, per = measure()
     da_rows, da_tx = da_measure(sc["l1_one_bridge"]["room_WU"])
+    zv = json.loads((M / "zkproof_v.json").read_text())
+    verifier_wu = zv["real_settle"]["weight"] - zv["standin_settle"]["weight"]
+    big_s = block_sized(zv["real_settle"]["weight"], verifier_wu)
     seg_s, cps = sc["proving"]["seconds_per_segment"], sc["proving"]["user_cycles_per_segment"]
     old = sc["cycles_model"]
-    tx = per["transfer_existing_D24"]
+    tx = per["transfer_by_batch_size"][1024]        # a block's settlement has far larger batches; this is an upper bound
     hours = lambda c, hal: round(c / cps * seg_s[hal] / 3600, 2)  # noqa: E731
     full = 920 * tx                                   # a full settlement of two-party transfers (L1-bound today)
     derived = {
@@ -202,15 +250,31 @@ def main():
             "between_existing_accounts": round(between * tx / cps * seg_s["metal"] / BLOCK_S),
             "to_a_new_account": round(to_new * per["transfer_new"] / cps * seg_s["metal"] / BLOCK_S)},
     }
+    # Without the 400 kWU policy limit: one settlement may fill a block (consensus, measured above with the stand-in).
+    croom = BLOCK_WEIGHT - zv["real_settle"]["weight"] - 10_000
+    cb = int(croom // (2 * e))
+    consensus = {
+        "block_sized_settlement": big_s,
+        "room_WU": croom,
+        "transfers_per_block_between_existing_accounts": cb,
+        "transfers_per_second": round(cb / BLOCK_S),
+        "transfers_per_block_to_a_new_account": int(croom // (nr["bytes_per_existing_account"] + nw)),
+        "WU_per_transfer": round(BLOCK_WEIGHT / cb, 1),
+        "vs_base_layer_payments_per_block": round(cb / sc["base_layer"]["payments_per_block"], 1),
+        "m4_pros_metal_to_prove_it_every_block": round(cb * tx / cps * seg_s["metal"] / BLOCK_S),
+        "note": "derived from the measured bytes per record at 1M accounts; a block's worth of changes is denser, so "
+                "index gaps shrink and this is a lower bound on the DA side",
+    }
     out = {"label": "guest cycles measured (bridge-host exec); DA measured (program output) and S weights measured "
                     "(gsr consensus, stand-in verifier); hours, machines and transfers per block derived",
            "image_id": dt.subprocess.run([str(dt.HOST), "id"], capture_output=True, text=True).stdout.strip(),
            "cycles_measured": rows, "cycles_per_item": per, "q12_before_after": derived,
-           "da_measured": da_rows, "settlement_vs_da": da_tx, "q5_before_after": q5}
+           "da_measured": da_rows, "settlement_vs_da": da_tx, "q5_before_after": q5, "consensus_limit": consensus}
     (M / "compact_rollup.json").write_text(json.dumps(out, indent=1) + "\n")
     print(json.dumps(per, indent=1))
     print(json.dumps(derived, indent=1))
     print(json.dumps(q5, indent=1))
+    print(json.dumps(consensus, indent=1))
 
 
 if __name__ == "__main__":

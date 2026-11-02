@@ -1,10 +1,18 @@
 {
  "inputs": {
-  "S_base_WU": 3503,
+<<<<<<< HEAD
+  "S_base_WU": 3488,
   "S_per_deposit_WU": 868,
-  "S_per_request_WU": 1209,
+  "S_per_request_WU": 1145,
   "S_per_transfer_new_account_WU": 49,
   "S_per_withdrawal_WU": 173,
+=======
+  "S_base_WU": 3162,
+  "S_per_deposit_WU": 789,
+  "S_per_request_WU": 1054,
+  "S_per_transfer_new_account_WU": 36,
+  "S_per_withdrawal_WU": 172,
+>>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
   "verifier_WU": {
    "risc0": 281341
   }
@@ -12,14 +20,15 @@
  "label": "derived from measured weights (zkproof_v.json, cost_model.json)",
  "capacity_per_settlement": {
   "risc0": {
-   "fixed_per_settlement_WU": 284844,
+<<<<<<< HEAD
+   "fixed_per_settlement_WU": 284829,
    "settlements_per_block_consensus": {
     "empty": 14,
     "with_RMAX_requests": 12
    },
    "consensus_block": {
     "limit_WU": 4000000,
-    "room_WU": 3715156,
+    "room_WU": 3715171,
     "deposits": 32,
     "requests": 32,
     "transfers_to_new_accounts": 75918,
@@ -27,49 +36,85 @@
    },
    "relay_policy_tx": {
     "limit_WU": 400000,
-    "room_WU": 115156,
+    "room_WU": 115171,
     "deposits": 32,
     "requests": 32,
     "transfers_to_new_accounts": 2353,
     "withdrawals_from_distinct_accounts": 250
    }
+=======
+   "fixed_per_settlement_WU": 309767,
+   "room_WU": 90233,
+   "deposits": 32,
+   "requests": 32,
+   "transfers_to_new_accounts": 2498,
+   "withdrawals_from_distinct_accounts": 250
+>>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
   }
  },
  "per_transfer": [
   {
    "verifier": "risc0",
+<<<<<<< HEAD
    "V_WU": 281341,
-   "fixed_per_settlement_WU": 284844,
+   "fixed_per_settlement_WU": 284829,
    "transfers_per_settlement": 10,
-   "WU_per_transfer": 28533.3
+   "WU_per_transfer": 28531.8
   },
   {
    "verifier": "risc0",
    "V_WU": 281341,
-   "fixed_per_settlement_WU": 284844,
+   "fixed_per_settlement_WU": 284829,
    "transfers_per_settlement": 100,
-   "WU_per_transfer": 2897.4
+   "WU_per_transfer": 2897.2
   },
   {
    "verifier": "risc0",
    "V_WU": 281341,
-   "fixed_per_settlement_WU": 284844,
+   "fixed_per_settlement_WU": 284829,
    "transfers_per_settlement": 1000,
    "WU_per_transfer": 333.8
   },
   {
    "verifier": "risc0",
    "V_WU": 281341,
-   "fixed_per_settlement_WU": 284844,
+   "fixed_per_settlement_WU": 284829,
    "transfers_per_settlement": 2353,
    "WU_per_transfer": 170.0
   },
   {
    "verifier": "risc0",
    "V_WU": 281341,
-   "fixed_per_settlement_WU": 284844,
+   "fixed_per_settlement_WU": 284829,
    "transfers_per_settlement": 75918,
    "WU_per_transfer": 52.7
+=======
+   "V_WU": 306605,
+   "fixed_per_settlement_WU": 309767,
+   "transfers_per_settlement": 10,
+   "WU_per_transfer": 31012.8
+  },
+  {
+   "verifier": "risc0",
+   "V_WU": 306605,
+   "fixed_per_settlement_WU": 309767,
+   "transfers_per_settlement": 100,
+   "WU_per_transfer": 3133.8
+  },
+  {
+   "verifier": "risc0",
+   "V_WU": 306605,
+   "fixed_per_settlement_WU": 309767,
+   "transfers_per_settlement": 1000,
+   "WU_per_transfer": 345.9
+  },
+  {
+   "verifier": "risc0",
+   "V_WU": 306605,
+   "fixed_per_settlement_WU": 309767,
+   "transfers_per_settlement": 2498,
+   "WU_per_transfer": 160.1
+>>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
   }
  ]
 }
