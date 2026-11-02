@@ -131,7 +131,7 @@ def lifecycle(net, D=8, prefix="A"):
 
 def request(net, bridge, w, key, amount, nonce, bond, label, mine=True):
     """A forced request paying to w's own address; returns (utxo, req, tx)."""
-    req = ledger.make_request(bridge.bid, key[0], key[1], amount, nonce, bytes(w.spk))
+    req = ledger.make_request(bridge.bid, key[0], key[1], amount, nonce, bytes(w.spk), ledger.account_of(bridge.head.side, key[1]))
     tx, sp = bridge.request_tx(w, req, bond)
     net.send(label, tx, sp, mine=mine)
     w.coins.append(transactions.utxo_of(tx, 1))
