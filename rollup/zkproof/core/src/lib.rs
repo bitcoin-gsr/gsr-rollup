@@ -1,9 +1,9 @@
 //! gsr-bridge/v1 side-system transition: a line-by-line port of `bridge/ledger.py::run_program`.
 //!
-//! Shared by the RISC Zero guest (`methods/guest`) and native tests. Every check and every byte that
-//! reaches the public input follows the Python reference; the only differences are stricter input
-//! rules that the Python program never needs because its tree is built by itself (see `AccountTree::from_leaves`
-//! and `parse`). Python exceptions (KeyError, struct overflow, assertion) are `BatchRejected`s here.
+//! Shared by the RISC Zero guest (`methods/guest`) and native tests. The input carries only the part of the account
+//! tree the batch touches (Q12): those leaves, the siblings that connect them to the root, and the index the operator
+//! chose for every credit (`AccountTree::from_witness`, `credit`). Cycles therefore grow with the batch, not with the
+//! number of accounts. Rejections are `BatchRejected`s.
 use std::collections::BTreeMap;
 
 use k256::elliptic_curve::{
@@ -17,7 +17,7 @@ use sha2::{Digest, Sha256};
 
 pub const DUST: u64 = 330;
 pub const DEP_LEN: usize = 100;
-pub const REQ_LEN: usize = 175;
+pub const REQ_LEN: usize = 179;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BatchRejected(pub &'static str);
@@ -97,13 +97,16 @@ pub struct Leaf {
 
 type Node = ([u8; 32], u64);
 
+pub const EMPTY: Leaf = Leaf { pk: [0; 32], bal: 0, nonce: 0 };
+
+/// The part of the account tree a batch touches: its leaves, and the sibling nodes that connect them to the root.
 #[derive(Clone)]
 pub struct AccountTree {
     d: u32,
     empty: Vec<Node>,
     nodes: Vec<BTreeMap<u64, Node>>,
+    /// The touched leaves; an empty slot is `EMPTY`. Any other index is not in the input.
     pub leaves: BTreeMap<u32, Leaf>,
-    by_pk: BTreeMap<[u8; 32], u32>,
 }
 
 impl AccountTree {
@@ -114,20 +117,28 @@ impl AccountTree {
             let (h, _) = *empty.last().unwrap();
             empty.push((node_hash(&h, &h, 0, 0), 0));
         }
-        Ok(AccountTree { d, empty, nodes: vec![BTreeMap::new(); d as usize + 1], leaves: BTreeMap::new(), by_pk: BTreeMap::new() })
+        Ok(AccountTree { d, empty, nodes: vec![BTreeMap::new(); d as usize + 1], leaves: BTreeMap::new() })
     }
 
-    /// The tree before the batch. The root binds only in-range leaves, so indices must be < 2^D
-    /// (a leaf beyond would count in `total` but not in the root). Strictly ascending indices and
-    /// distinct keys make the leaf set, and with it `by_pk`, a function of the input; Python's
-    /// trees satisfy both because every account is created by `credit`.
-    pub fn from_leaves(d: u32, leaves: &[(u32, Leaf)]) -> R<Self> {
+    /// The tree before the batch, from a witness (Q12): the touched leaves with their values (`EMPTY` for a slot a new
+    /// account will take) and the siblings off their paths; a sibling that is not given is empty. Every touched path is
+    /// recomputed after all siblings are placed, so a node given on a touched path is overwritten, and the root is a
+    /// function of the touched leaves and the off-path siblings alone. A batch that touches no leaf gives the root
+    /// itself (level D). The settle leaf checks that root against the head (`old_root` in T), so a witness that omits
+    /// or alters a non-empty node fails there. Indices are < 2^D and strictly ascending, so each touched leaf has one
+    /// value.
+    pub fn from_witness(d: u32, leaves: &[(u32, Leaf)], sibs: &[(u8, u32, Node)]) -> R<Self> {
         let mut t = AccountTree::new(d)?;
+        let mut last = None;
+        for (lvl, pos, node) in sibs {
+            ensure(last.map_or(true, |p| (*lvl, *pos) > p), "siblings not ascending")?;
+            ensure((*lvl as u32) <= d && (*pos as u64) < (1u64 << (d - *lvl as u32)), "sibling out of range")?;
+            t.nodes[*lvl as usize].insert(*pos as u64, *node);
+            last = Some((*lvl, *pos));
+        }
         let mut last: Option<u32> = None;
         for (i, l) in leaves {
             ensure(last.map_or(true, |p| *i > p), "leaf indices not ascending")?;
-            ensure((*i as u64) < (1u64 << d), "leaf index beyond depth")?;
-            ensure(!t.by_pk.contains_key(&l.pk), "duplicate account key")?;
             t.set(*i, l.pk, l.bal, l.nonce)?;
             last = Some(*i);
         }
@@ -141,7 +152,6 @@ impl AccountTree {
     pub fn set(&mut self, idx: u32, pk: [u8; 32], bal: u64, nonce: u32) -> R<()> {
         ensure((idx as u64) < (1u64 << self.d), "leaf index beyond depth")?;
         self.leaves.insert(idx, Leaf { pk, bal, nonce });
-        self.by_pk.entry(pk).or_insert(idx);
         let mut cur: Node = (leaf_hash(&pk, bal, nonce), bal);
         let mut i = idx as u64;
         self.nodes[0].insert(i, cur);
@@ -160,34 +170,21 @@ impl AccountTree {
         self.get(self.d as usize, 0)
     }
 
-    fn free_index(&self) -> R<u32> {
-        let mut i: u64 = 0;
-        while self.leaves.contains_key(&(i as u32)) {
-            i += 1;
-        }
-        ensure(i < (1u64 << self.d), "tree full")?;
-        Ok(i as u32)
-    }
-
-    pub fn total(&self) -> R<u64> {
-        self.leaves.values().try_fold(0u64, |a, l| a.checked_add(l.bal)).ok_or(BatchRejected("total overflow"))
-    }
-
     fn leaf(&self, idx: u32) -> R<Leaf> {
-        self.leaves.get(&idx).copied().ok_or(BatchRejected("unknown account"))
+        self.leaves.get(&idx).copied().ok_or(BatchRejected("account not in the witness"))
     }
 }
 
-fn credit(t: &mut AccountTree, pk: [u8; 32], amount: u64) -> R<()> {
-    match t.by_pk.get(&pk).copied().filter(|i| t.leaves.contains_key(i)) {
-        Some(i) => {
-            let l = t.leaf(i)?;
-            t.set(i, l.pk, l.bal.checked_add(amount).ok_or(BatchRejected("balance overflow"))?, l.nonce)
-        }
-        None => {
-            let i = t.free_index()?;
-            t.set(i, pk, amount, 0)
-        }
+/// Credit `pk` at the index the operator chose: its account, or an empty slot for a new one. The program no longer
+/// sees the whole tree, so it cannot check that `pk` has no other account; a duplicate only splits the owner's
+/// balance over two leaves (exits sign `bal ‖ nonce`, review 2b I-1).
+fn credit(t: &mut AccountTree, idx: u32, pk: [u8; 32], amount: u64) -> R<()> {
+    let l = t.leaf(idx)?;
+    if l == EMPTY {
+        t.set(idx, pk, amount, 0)
+    } else {
+        ensure(l.pk == pk, "credit to another key")?;
+        t.set(idx, l.pk, l.bal.checked_add(amount).ok_or(BatchRejected("balance overflow"))?, l.nonce)
     }
 }
 
@@ -239,6 +236,8 @@ pub struct Deposit {
     pub outpoint: [u8; 36],
     pub amount: u64,
     pub dep: Vec<u8>,
+    /// where the recipient is credited
+    pub to: u32,
 }
 
 pub struct Request {
@@ -253,6 +252,8 @@ pub struct Transfer {
     pub amount: u64,
     pub nonce: u32,
     pub sig: [u8; 64],
+    /// where `to_pk` is credited
+    pub to: u32,
 }
 
 pub struct Withdrawal {
@@ -269,12 +270,16 @@ pub struct BridgeBatch {
     pub depth: u32,
     pub old_value: u64,
     pub seq: u32,
+    /// the witness of the old tree (`AccountTree::from_witness`)
     pub leaves: Vec<(u32, Leaf)>,
+    pub sibs: Vec<(u8, u32, Node)>,
     pub deposits: Vec<Deposit>,
     pub transfers: Vec<Transfer>,
     pub withdrawals: Vec<Withdrawal>,
     pub requests: Vec<Request>,
     pub beneficiary: [u8; 32],
+    /// where the beneficiary is credited with the request bonds
+    pub benef_to: u32,
 }
 
 pub struct Transition {
@@ -291,9 +296,9 @@ pub struct Transition {
 
 pub fn run_program(b: &BridgeBatch) -> R<Transition> {
     let bid = &b.bid;
-    let mut t = AccountTree::from_leaves(b.depth, &b.leaves)?;
-    ensure(t.total()? == b.old_value, "old value mismatch")?;
-    let old_root = t.root().0;
+    let mut t = AccountTree::from_witness(b.depth, &b.leaves, &b.sibs)?;
+    let (old_root, old_sum) = t.root();
+    ensure(old_sum == b.old_value, "old value mismatch")?;
     let before = t.leaves.clone();
     let mut wds: Vec<(u64, Vec<u8>)> = Vec::new();
     let mut dep_recs = Vec::new();
@@ -301,7 +306,7 @@ pub fn run_program(b: &BridgeBatch) -> R<Transition> {
     for d in &b.deposits {
         ensure(d.dep.len() == DEP_LEN, "deposit length")?;
         ensure(&d.dep[0..32] == bid, "deposit for another bridge")?;
-        credit(&mut t, d.dep[32..64].try_into().unwrap(), d.amount)?;
+        credit(&mut t, d.to, d.dep[32..64].try_into().unwrap(), d.amount)?;
         dep_recs.extend_from_slice(&d.outpoint);
         dep_recs.extend_from_slice(&u64b(d.amount));
         dep_recs.extend_from_slice(&d.dep);
@@ -314,7 +319,7 @@ pub fn run_program(b: &BridgeBatch) -> R<Transition> {
             "bad transfer",
         )?;
         t.set(x.frm, l.pk, l.bal - x.amount, l.nonce.checked_add(1).ok_or(BatchRejected("nonce overflow"))?)?;
-        credit(&mut t, x.to_pk, x.amount)?;
+        credit(&mut t, x.to, x.to_pk, x.amount)?;
     }
     for w in &b.withdrawals {
         let l = t.leaf(w.frm)?;
@@ -337,19 +342,21 @@ pub fn run_program(b: &BridgeBatch) -> R<Transition> {
         let dl = r[76] as usize;
         let dest = &r[77..77 + dl.min(98)]; // Python slices req[77:77+dl]; dl > 34 is refused below anyway
         let sig: [u8; 64] = r[111..175].try_into().unwrap();
+        let idx = u32::from_le_bytes(r[175..179].try_into().unwrap());
         let mut ok = &r[0..32] == bid
             && dl <= 34
             && standard_dest(dest)
             && amount >= DUST
             && verify_schnorr(&pk, &sig, &sha(&[b"gsr-bridge/v1/request", &r[..111]]));
+        // The request names its account, so a rejection is provable from that leaf alone (an out-of-range index
+        // needs none); the operator must put the leaf in the witness to settle the request at all.
         let mut target = None;
-        match t.by_pk.get(&pk).copied().filter(|i| t.leaves.contains_key(i)) {
-            Some(i) if ok => {
-                let l = t.leaf(i)?;
-                ok = nonce == l.nonce && l.bal >= amount;
-                target = Some((i, l));
-            }
-            _ => ok = false,
+        if ok && (idx as u64) < (1u64 << b.depth) {
+            let l = t.leaf(idx)?;
+            ok = l.pk == pk && nonce == l.nonce && l.bal >= amount;
+            target = Some((idx, l));
+        } else {
+            ok = false;
         }
         if ok {
             let (i, l) = target.unwrap();
@@ -364,7 +371,7 @@ pub fn run_program(b: &BridgeBatch) -> R<Transition> {
         rsum = rsum.checked_add(q.bond).ok_or(BatchRejected("bond overflow"))?;
     }
     if rsum != 0 {
-        credit(&mut t, b.beneficiary, rsum)?;
+        credit(&mut t, b.benef_to, b.beneficiary, rsum)?;
     }
     let wd_total = wds.iter().try_fold(0u64, |s, (a, _)| s.checked_add(*a)).ok_or(BatchRejected("withdrawal overflow"))?;
     let payouts = collate(&wds)?;
@@ -372,7 +379,7 @@ pub fn run_program(b: &BridgeBatch) -> R<Transition> {
     let new_value = (b.old_value as i128) + (dsum as i128) + (rsum as i128) - (wd_total as i128);
     ensure((0..=u64::MAX as i128).contains(&new_value), "value out of range")?;
     let new_value = new_value as u64;
-    ensure(t.total()? == new_value, "value mismatch")?;
+    ensure(t.root().1 == new_value, "value mismatch")?;
     let changed: Vec<u32> = t.leaves.iter().filter(|(i, l)| before.get(i) != Some(l)).map(|(i, _)| *i).collect();
     ensure(!changed.iter().any(|i| (1..DUST).contains(&t.leaves[i].bal)), "dust balance")?;
     let mut da = u32b(changed.len() as u32).to_vec();
@@ -404,16 +411,16 @@ pub fn run_program(b: &BridgeBatch) -> R<Transition> {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Input encoding (written by `bridge/zkproof/difftest.py::encode`), all integers little-endian:
-//   u32 m, then m times:
+// Input encoding (written by `bridge/accounts.py::encode`), all integers little-endian:
 //   bid[32] u8 D u64 old_value u32 seq
-//   u32 n, n × (u32 idx, pk[32], u64 bal, u32 nonce)            leaves, ascending idx
-//   u32 n, n × (outpoint[36], u64 amount, u32 len, dep[len])     deposits
-//   u32 n, n × (u32 frm, to_pk[32], u64 amount, u32 nonce, sig[64])
+//   u32 n, n × (u32 idx, pk[32], u64 bal, u32 nonce)            touched leaves (zeros: an empty slot), ascending idx
+//   u32 n, n × (u8 lvl, u32 pos, hash[32], u64 sum)              siblings off the touched paths, ascending (lvl, pos)
+//   u32 n, n × (outpoint[36], u64 amount, u32 len, dep[len], u32 to)     deposits
+//   u32 n, n × (u32 frm, to_pk[32], u64 amount, u32 nonce, sig[64], u32 to)
 //   u32 n, n × (u32 frm, u64 amount, u32 len, dest[len], u32 nonce, sig[64])
 //   u32 n, n × (outpoint[36], u64 bond, u32 len, req[len])       requests
-//   beneficiary[32]
-// and nothing after the last batch.
+//   beneficiary[32] u32 benef_to
+// and nothing after it.
 
 struct Cur<'a>(&'a [u8]);
 
@@ -454,15 +461,17 @@ pub fn parse(input: &[u8]) -> R<BridgeBatch> {
         old_value: c.u64()?,
         seq: c.u32()?,
         leaves: c.list(|c| Ok((c.u32()?, Leaf { pk: c.arr()?, bal: c.u64()?, nonce: c.u32()? })))?,
-        deposits: c.list(|c| Ok(Deposit { outpoint: c.arr()?, amount: c.u64()?, dep: c.bytes()? }))?,
+        sibs: c.list(|c| Ok((c.u8()?, c.u32()?, (c.arr()?, c.u64()?))))?,
+        deposits: c.list(|c| Ok(Deposit { outpoint: c.arr()?, amount: c.u64()?, dep: c.bytes()?, to: c.u32()? }))?,
         transfers: c.list(|c| {
-            Ok(Transfer { frm: c.u32()?, to_pk: c.arr()?, amount: c.u64()?, nonce: c.u32()?, sig: c.arr()? })
+            Ok(Transfer { frm: c.u32()?, to_pk: c.arr()?, amount: c.u64()?, nonce: c.u32()?, sig: c.arr()?, to: c.u32()? })
         })?,
         withdrawals: c.list(|c| {
             Ok(Withdrawal { frm: c.u32()?, amount: c.u64()?, dest: c.bytes()?, nonce: c.u32()?, sig: c.arr()? })
         })?,
         requests: c.list(|c| Ok(Request { outpoint: c.arr()?, bond: c.u64()?, req: c.bytes()? }))?,
         beneficiary: c.arr()?,
+        benef_to: c.u32()?,
     };
     ensure(c.0.is_empty(), "trailing input")?;
     Ok(batch)

@@ -141,7 +141,7 @@ The regtest node is private (gsr-net binary, `-acceptnonstdtxn=0`), ports 28843/
 Every difference makes the guest stricter, and only for inputs that `ledger.py` never builds, because it owns its tree:
 - Leaf indices must be strictly ascending and below 2^D.
 - Account keys must be distinct.
-- Deposit and request records must be exactly 100 and 175 B. The settlement leaf enforces the same sizes.
+- Deposit and request records must be exactly 100 and 179 B. The settlement leaf enforces the same sizes.
 - The input may not have trailing bytes.
 
 Python exceptions (KeyError, overflow) are rejections in the guest. BIP 340 is written out on k256 arithmetic, because k256's `schnorr::Signature` also rejects r = 0 and s = 0, which BIP 340 allows.

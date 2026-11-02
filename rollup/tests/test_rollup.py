@@ -45,7 +45,7 @@ def l2key(n):
 
 
 def request(bridge, w, sk, pk, amount, nonce, dest, bond):
-    req = ledger.make_request(bridge.bid, sk, pk, amount, nonce, dest)
+    req = ledger.make_request(bridge.bid, sk, pk, amount, nonce, dest, ledger.account_of(bridge.head.side, pk))
     tx, _ = bridge.request_tx(w, req, bond)
     return utxo_of(tx, 0), req
 
@@ -81,12 +81,12 @@ def program_checks(prog, t1, v1, ws, A, C, OPB, bid):
     t3w, tr3w = ledger.run_program(bid, t1, v1, 1, bt3)
     prog.append({"check": "withdrawal that would leave 100 sat pays out the whole balance",
                  "ok": tr3w.wd_total == a_bal and t3w.leaves[ia1][1] == 0})
-    req = ledger.make_request(bid, A[0], A[1], a_bal - 1, a_n, adest)
+    req = ledger.make_request(bid, A[0], A[1], a_bal - 1, a_n, adest, ia1)
     td, trd = ledger.run_program(bid, t1, v1, 1, ledger.Batch(requests=[(b"\x21" * 36, covenants.REQ_MIN, req)],
                                                                beneficiary=OPB[1]))
     prog.append({"check": "forced request that would leave 1 sat is honoured with the whole balance",
                  "ok": trd.request_results == ["honoured"] and trd.wd_total == a_bal and td.leaves[ia1][1] == 0})
-    reqf = ledger.make_request(bid, A[0], A[1], a_bal, a_n, adest)
+    reqf = ledger.make_request(bid, A[0], A[1], a_bal, a_n, adest, ia1)
     ic1 = t1.by_pk[C[1]]
     cn = t1.leaves[ic1][2]
     bf = ledger.Batch(requests=[(b"\x22" * 36, covenants.REQ_MIN, reqf)], beneficiary=OPB[1])
@@ -100,7 +100,7 @@ def program_checks(prog, t1, v1, ws, A, C, OPB, bid):
     ta = ledger.AccountTree(D)
     ta.set(0, V[1], 10_000, 0)
     ta.set(1, Mk[1], 10_000, 0)
-    rq = (b"\x22" * 36, covenants.REQ_MIN, ledger.make_request(bid_a, V[0], V[1], 10_000, 0, b"\x51\x20" + b"\x11" * 32))
+    rq = (b"\x22" * 36, covenants.REQ_MIN, ledger.make_request(bid_a, V[0], V[1], 10_000, 0, b"\x51\x20" + b"\x11" * 32, 0))
     tm = (1, V[1], 1, 0, sign_schnorr(Mk[0], ledger.transfer_msg(bid_a, 1, V[1], 1, 0), aux=bytes(32)))
     ta1, _ = ledger.run_program(bid_a, ta, 20_000, 0, ledger.Batch(transfers=[tm], beneficiary=OPB[1]))
     _, tr = ledger.run_program(bid_a, ta1, 20_000, 1, ledger.Batch(requests=[rq], beneficiary=OPB[1]))

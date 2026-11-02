@@ -9,8 +9,11 @@ Cases:
     withdrawals (sweep, all three payout types, 17 and 70 payouts), requests (honoured, wrong nonce, other
     bridge, unknown key) and bond credit;
   * invalid batches, which both must reject;
-  * inputs that only a dishonest prover can give the guest (ledger builds its own trees), which the guest
-    must reject.
+  * inputs that only a dishonest prover can give the guest (bad witness order or range, credits to another key or
+    outside the witness), which both must reject;
+  * witnesses both accept but that change old_root (a sibling left out with old_value lowered by its sum, a
+    touched balance raised), which the settle leaf then refuses because old_root must equal the head's root. (A
+    sibling left out alone already fails the program: the root's sum no longer equals old_value.)
 
 For each case it compares
   * the native pi with the guest's journal (`bridge-host exec`), byte for byte;
@@ -19,6 +22,7 @@ Writes measurements/zkproof_difftest.json.
 
   python3 rollup/zkproof/difftest.py          (after `RISC0_SKIP_METAL=1 cargo build --release` in rollup/zkproof)
 """
+import contextlib
 import copy
 import json
 import subprocess
@@ -134,7 +138,8 @@ class Scenario:
         sk, pk = kp
         i = self.t.by_pk.get(pk)
         n = nonce if nonce is not None else (self.t.leaves[i][2] if i is not None else 0)
-        self.b.requests.append((sha(tag.encode()) + u32(0), bond, ledger.make_request(bid or self.bid, sk, pk, amount, n, d)))
+        idx = i if i is not None else 0xffffffff
+        self.b.requests.append((sha(tag.encode()) + u32(0), bond, ledger.make_request(bid or self.bid, sk, pk, amount, n, d, idx)))
 
     def bridge(self):
         return (self.bid, self.tree, self.old_value, self.seq, self.b)
@@ -209,35 +214,81 @@ def synthetic():
     return out
 
 
+def split_input(raw):
+    """(header, touched-leaf records, sibling records, rest) of a program input (`bridge_core::parse`)."""
+    n = int.from_bytes(raw[45:49], "little")
+    o = 49 + 48 * n
+    m = int.from_bytes(raw[o:o + 4], "little")
+    return (raw[:45], [raw[49 + 48 * k:97 + 48 * k] for k in range(n)],
+            [raw[o + 4 + 45 * k:o + 49 + 45 * k] for k in range(m)], raw[o + 4 + 45 * m:])
+
+
+def join_input(head, leaves, sibs, rest):
+    return head + u32(len(leaves)) + b"".join(leaves) + u32(len(sibs)) + b"".join(sibs) + rest
+
+
+@contextlib.contextmanager
+def tampered_plan(fn):
+    """The operator's credit indices and touched set, altered by fn(dep_to, tr_to, benef_to, touched)."""
+    orig = ledger.plan
+    ledger.plan = lambda tree, batch: fn(*orig(tree, batch))
+    try:
+        yield
+    finally:
+        ledger.plan = orig
+
+
+def s_spread():
+    """Six accounts; a transfer from leaf 0 to leaf 5, so the witness has siblings at levels 0 and 1."""
+    users = [k(f"spread{j}") for j in range(6)]
+    s = Scenario("spread", leaves=[(u[1], 100_000, 0) for u in users])
+    s.transfer(users[0], users[5][1], 10_000)
+    return s
+
+
 def dishonest():
-    """Inputs only a dishonest prover gives the program (Python never builds such trees); both runs must refuse each."""
+    """Inputs only a dishonest prover gives the program (Python never builds them); both runs must refuse each."""
     s = s_small("dis")
     good = encode(*s.bridge())
     bid, tree, ov, seq, b = s.bridge()
-    rows = []
-    # a leaf beyond 2^D counts in total() but not in the root: phantom balance
-    t2 = tree.copy()
-    t2.set(1 << tree.D, k("phantom")[1], 0, 0)
-    rows.append(("leaf index beyond 2^D (phantom account)", encode(bid, t2, ov, seq, b)))
-    # the same key twice: by_pk would depend on the order the prover lists leaves
-    t3 = tree.copy()
-    t3.set(5, tree.leaves[0][0], 0, 0)
-    rows.append(("duplicate account key", encode(bid, t3, ov, seq, b)))
+    sp = encode(*s_spread().bridge())
+    h, L, S, rest = split_input(sp)
+    D = s_spread().tree.D
+    rows = [
+        ("touched leaf beyond 2^D (phantom account)", join_input(h, L + [u32(1 << D) + L[0][4:]], S, rest)),
+        ("touched leaf listed twice", join_input(h, L[:1] + L, S, rest)),
+        ("touched leaves unsorted", join_input(h, L[::-1], S, rest)),
+        ("sibling beyond the tree (level D + 1)", join_input(h, L, [bytes([D + 1]) + S[0][1:]] + S[1:], rest)),
+        ("siblings unsorted", join_input(h, L, S[::-1], rest)),
+    ]
+    with tampered_plan(lambda d, t, bt, tc: ([0] + d[1:], t, bt, tc)):
+        rows.append(("deposit credited to another key's account", encode(bid, tree, ov, seq, b)))
+    with tampered_plan(lambda d, t, bt, tc: ([7] + d[1:], t, bt, tc)):
+        rows.append(("deposit credited to a slot not in the witness", encode(bid, tree, ov, seq, b)))
+    s9 = s_spread()
+    s9.request((k("spread1")[0], k("spread1")[1]), 5_000, dest("tr", "dis"), "dis req")
+    with tampered_plan(lambda d, t, bt, tc: (d, t, bt, [i for i in tc if i != 1])):
+        rows.append(("request debiting an account not in the witness", encode(*s9.bridge())))
     b4 = copy.deepcopy(b)
     op, a, d = b4.deposits[0]
     b4.deposits[0] = (op, a, d + b"\x00")
     rows.append(("deposit record of 101 bytes", encode(bid, tree, ov, seq, b4)))
     rows.append(("trailing byte after the batch", good + b"\x00"))
-    rows.append(("unsorted leaves", unsorted_input()))
     return rows
 
 
-def unsorted_input():
-    s = Scenario("uns", leaves=[(k("u0")[1], 50_000, 0), (k("u1")[1], 60_000, 0)])
-    raw = encode(*s.bridge())
-    # swap the two 48-byte leaf records
-    off = 32 + 1 + 8 + 4 + 4
-    return raw[:off] + raw[off + 48:off + 96] + raw[off:off + 48] + raw[off + 96:]
+def witness_binding():
+    """Witnesses the program accepts but that change old_root, so the settle leaf (old_root = head root) refuses them."""
+    s = s_spread()
+    h, L, S, rest = split_input(encode(*s.bridge()))
+    bal = L[0][36:44]
+    richer = L[0][:36] + u64(int.from_bytes(bal, "little") + 1) + L[0][44:]
+    old_value = h[33:41]
+    h2 = h[:33] + u64(int.from_bytes(old_value, "little") + 1) + h[41:]
+    gone = int.from_bytes(S[0][37:45], "little")
+    h3 = h[:33] + u64(int.from_bytes(old_value, "little") - gone) + h[41:]
+    return s.tree.root()[0], [("a sibling left out, old_value lowered by its sum", join_input(h3, L, S[1:], rest)),
+                              ("a touched balance raised by 1 (with old_value)", join_input(h2, [richer] + L[1:], S, rest))]
 
 
 # ---------------------------------------------------------------------------------------------
@@ -280,6 +331,16 @@ def main():
         rows.append({"case": "DISHONEST " + label, "input": path.name, "native": nat["ok"], "guest": gst["ok"],
                      "native_error": nat.get("error"), "guest_error": (gst.get("error") or "")[-300:], "ok": ok})
         print(f"{'ok' if ok else 'XX'} DISHONEST {label[:62]:62} native={nat['ok']!s:5} guest={gst['ok']!s:5}", flush=True)
+    root, cases = witness_binding()
+    for label, raw in cases:
+        path = CASES / f"case{len(rows):02d}.bin"
+        path.write_bytes(raw)
+        nat, gst = ledger.native(raw), run([str(HOST), "exec", str(path)])
+        ok = nat["ok"] and gst["ok"] and gst["journal"] == nat["pi"] and bytes.fromhex(nat["t_rest"])[:32] != root
+        ok_all &= ok
+        rows.append({"case": "BOUND " + label, "input": path.name, "native": nat["ok"], "guest": gst["ok"],
+                     "old_root_differs": ok, "ok": ok})
+        print(f"{'ok' if ok else 'XX'} BOUND {label[:66]:66} native={nat['ok']!s:5} guest={gst['ok']!s:5}", flush=True)
     out = {"image_id": image, "all_ok": ok_all, "cases": rows}
     OUT.write_text(json.dumps(out, indent=1) + "\n")
     print("ALL OK" if ok_all else "MISMATCH", "->", OUT)

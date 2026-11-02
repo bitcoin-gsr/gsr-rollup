@@ -15,7 +15,7 @@ import covenants
 from covenants import u32, u64
 from gsrlib import sha, sign_schnorr
 
-REQ_LEN = 175              # bid ‖ pk ‖ amount u64 ‖ nonce u32 ‖ dest_len u8 ‖ dest(34) ‖ l2sig(64)
+REQ_LEN = 179              # bid ‖ pk ‖ amount u64 ‖ nonce u32 ‖ dest_len u8 ‖ dest(34) ‖ l2sig(64) ‖ idx u32
 covenants.use_side_system(REQ_LEN)
 from transactions import DUST, Transition, parse_payouts  # noqa: E402
 
@@ -104,10 +104,17 @@ def withdraw_msg(bid, frm, amount, dest, nonce):
     return sha(b"gsr-bridge/v1/withdraw" + bid + u32(frm) + u64(amount) + bytes([len(dest)]) + dest + u32(nonce))
 
 
-def make_request(bid, sk, pk, amount, nonce, dest):
+def account_of(tree, pk):
+    """pk's account index in tree, or 0xffffffff (none: the program rejects a request naming it)."""
+    i = tree.by_pk.get(pk)
+    return i if i is not None and i in tree.leaves else 0xffffffff
+
+
+def make_request(bid, sk, pk, amount, nonce, dest, idx):
+    """idx is the account the request debits; it follows the signature (the request UTXO commits to it)."""
     body = bid + pk + u64(amount) + u32(nonce) + bytes([len(dest)]) + dest.ljust(34, b"\x00")
     sig = sign_schnorr(sk, sha(b"gsr-bridge/v1/request" + body), aux=bytes(32))
-    req = body + sig
+    req = body + sig + u32(idx)
     assert len(req) == REQ_LEN, len(req)
     return req
 
@@ -153,17 +160,53 @@ def lp(b):
     return u32(len(b)) + b
 
 
+def plan(tree, batch):
+    """The operator's side of the witness (Q12): the index credited for every deposit, every transfer and the bonds
+    (the account of that key, else the lowest free slot, as `credit` does), and the indices the batch touches."""
+    by_pk, taken = {}, set(tree.leaves)
+
+    def target(pk):
+        if pk in tree.by_pk and tree.by_pk[pk] in tree.leaves:
+            return tree.by_pk[pk]
+        if pk not in by_pk:
+            by_pk[pk] = next(i for i in range(2 ** tree.D + 1) if i not in taken)
+            taken.add(by_pk[pk])
+        return by_pk[pk]
+    dep_to = [target(d[32:64]) for _, _, d in batch.deposits]
+    tr_to = [target(to) for _, to, _, _, _ in batch.transfers]
+    benef_to = target(batch.beneficiary) if sum(b for _, b, _ in batch.requests) else 0
+    touched = set(dep_to + tr_to) | {x[0] for x in batch.transfers + batch.withdrawals}
+    touched |= {int.from_bytes(r[REQ_LEN - 4:], "little") for _, _, r in batch.requests if len(r) == REQ_LEN}
+    if sum(b for _, b, _ in batch.requests):
+        touched.add(benef_to)
+    return dep_to, tr_to, benef_to, sorted(i for i in touched if i < 2 ** tree.D)
+
+
+def witness(tree, touched):
+    """The siblings off the touched paths that are not empty, ascending (lvl, pos); the root if nothing is touched."""
+    if not touched:
+        return [(tree.D, 0, tree.root())] if tree.root() != tree.E[tree.D] else []
+    on = [{i >> lvl for i in touched} for lvl in range(tree.D + 1)]
+    return [(lvl, p ^ 1, tree.get(lvl, p ^ 1)) for lvl in range(tree.D) for p in sorted(on[lvl])
+            if p ^ 1 not in on[lvl] and tree.get(lvl, p ^ 1) != tree.E[lvl]]
+
+
 def encode(bid, tree, old_value, seq, batch):
-    """Program input (`bridge_core::parse`) -> bytes."""
-    leaves = sorted(tree.leaves.items())
+    """Program input (`bridge_core::parse`) -> bytes: the batch and the witness of the part of the tree it touches."""
+    dep_to, tr_to, benef_to, touched = plan(tree, batch)
+    sibs = sorted(witness(tree, touched), key=lambda x: (x[0], x[1]))
+    empty = (bytes(32), 0, 0)
     out = bid + bytes([tree.D]) + u64(old_value) + u32(seq)
-    out += u32(len(leaves)) + b"".join(u32(i) + pk + u64(bal) + u32(n) for i, (pk, bal, n) in leaves)
-    out += u32(len(batch.deposits)) + b"".join(op + u64(a) + lp(d) for op, a, d in batch.deposits)
-    out += u32(len(batch.transfers)) + b"".join(u32(f) + to + u64(a) + u32(n) + s for f, to, a, n, s in batch.transfers)
+    out += u32(len(touched)) + b"".join(u32(i) + pk + u64(bal) + u32(n) for i in touched
+                                        for pk, bal, n in [tree.leaves.get(i, empty)])
+    out += u32(len(sibs)) + b"".join(bytes([lvl]) + u32(p) + h + u64(s) for lvl, p, (h, s) in sibs)
+    out += u32(len(batch.deposits)) + b"".join(op + u64(a) + lp(d) + u32(t) for (op, a, d), t in zip(batch.deposits, dep_to))
+    out += u32(len(batch.transfers)) + b"".join(u32(f) + to + u64(a) + u32(n) + s + u32(t)
+                                                for (f, to, a, n, s), t in zip(batch.transfers, tr_to))
     out += u32(len(batch.withdrawals)) + b"".join(u32(f) + u64(a) + lp(d) + u32(n) + s
                                                   for f, a, d, n, s in batch.withdrawals)
     out += u32(len(batch.requests)) + b"".join(op + u64(b) + lp(r) for op, b, r in batch.requests)
-    return out + batch.beneficiary
+    return out + batch.beneficiary + u32(benef_to)
 
 
 _built = False
@@ -191,7 +234,7 @@ def run_program(bid, tree, old_value, seq, batch):
     tr = LedgerTransition(T[0:32], T[32:64], num(64, 72), num(72, 80), num(80, 84), T[84:116], T[116:148], T[148:180],
                     num(180, 188), da, T[220:252], parse_payouts(payouts), b"".join(d for _, _, d in batch.deposits),
                     b"".join(q for _, _, q in batch.requests), ["honoured" if h else "rejected" for h in out["honoured"]])
-    assert tr.T_rest() == T and tr.th().hex() == out["th"] and t.root()[0] == tr.new_root
+    assert tr.T_rest() == T and tr.th().hex() == out["th"] and t.root()[0] == tr.new_root and tree.root()[0] == tr.old_root
     assert tr.wd_hash == (sha(payouts) if payouts else bytes(32))
     if len(tr.payouts) > covenants.PMAX:     # the settle leaves refuse it (gsr-bridge D-35): split the batch
         raise BatchRejected(f"{len(tr.payouts)} payouts, more than PMAX = {covenants.PMAX}")

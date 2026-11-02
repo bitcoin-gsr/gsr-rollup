@@ -60,7 +60,7 @@ def settle_case(D, d, r, n_transfers=0, n_wd=0):
         pk = tree.leaves[i][0]
         sk = l2(f"u{j % len(accts)}")[0]
         nonce = sum(1 for (_, _, rq) in reqs if rq[32:64] == pk)
-        req = ledger.make_request(b.bid, sk, pk, 1_000, nonce, bytes(ws["users"].spk))
+        req = ledger.make_request(b.bid, sk, pk, 1_000, nonce, bytes(ws["users"].spk), i)
         tx, _ = b.request_tx(ws["users"], req, bond=1_000)
         u = transactions.utxo_of(tx, 0)
         reqs.append((u.outpoint36, u.value, req))
