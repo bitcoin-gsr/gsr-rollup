@@ -242,18 +242,49 @@ def run_program(bid, tree, old_value, seq, batch):
     return t, tr
 
 
+def varint(n):
+    """Unsigned LEB128, as the program writes it."""
+    out = bytearray()
+    while n >= 0x80:
+        out.append(n & 0x7F | 0x80)
+        n >>= 7
+    return bytes(out + bytes([n]))
+
+
+def read_varint(b, o):
+    n = s = 0
+    while b[o] & 0x80:
+        n, s, o = n | (b[o] & 0x7F) << s, s + 7, o + 1
+    return n | b[o] << s, o + 1
+
+
 def leaves_blob(tree, idxs=None):
+    """The DA blob that creates leaves idxs (default all) of tree in an empty tree: the genesis data."""
     idxs = sorted(tree.leaves) if idxs is None else idxs
-    return u32(len(idxs)) + b"".join(u32(i) + tree.leaves[i][0] + u64(tree.leaves[i][1]) + u32(tree.leaves[i][2]) for i in idxs)
+    out, prev = varint(len(idxs)), 0
+    for i in idxs:
+        pk, bal, nonce = tree.leaves[i]
+        out += varint(i - prev) + varint(nonce << 1 | 1) + pk + varint(bal)
+        prev = i
+    return out
 
 
 def apply_leaves(t, da):
-    """Apply the changed leaves of a DA blob to t."""
-    n = int.from_bytes(da[0:4], "little")
-    assert len(da) == 4 + 48 * n, "DA blob"
-    for k in range(n):
-        r = da[4 + 48 * k:52 + 48 * k]
-        t.set(int.from_bytes(r[0:4], "little"), r[4:36], int.from_bytes(r[36:44], "little"), int.from_bytes(r[44:48], "little"))
+    """Apply a DA blob to t: per changed leaf, ascending, varint(index delta) ‖ varint(nonce delta << 1 | new) ‖
+    key if new ‖ varint(balance). A leaf that is not new keeps its key."""
+    n, o = read_varint(da, 0)
+    idx = 0
+    for _ in range(n):
+        d, o = read_varint(da, o)
+        f, o = read_varint(da, o)
+        idx += d
+        if f & 1:
+            pk, nonce, o = da[o:o + 32], 0, o + 32
+        else:
+            pk, _, nonce = t.leaves[idx]
+        bal, o = read_varint(da, o)
+        t.set(idx, pk, bal, nonce + (f >> 1))
+    assert o == len(da), "DA blob"
 
 
 def replay_da(D, das):

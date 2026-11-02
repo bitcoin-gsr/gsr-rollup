@@ -18,7 +18,7 @@ once it is `K` blocks old (`settle_forced`). A one-segment batch proves in ≈ 9
 | Deposit `recipient` | The account key credited (a new account if it has none) |
 | Request (`REQ_LEN = 207`) | `bid ‖ refund_h ‖ pk ‖ amount u64 ‖ nonce u32 ‖ dest_len u8 ‖ dest_spk(34, zero-padded) ‖ l2sig(64)`. `refund_h` is the bridge's field: the SHA-256 of the scriptPubKey the bond goes back to if nobody settles the request (gsr-bridge D-43; `make_request` uses `dest_spk`). `pk` is the account key; `l2sig` is its BIP 340 signature over `H("gsr-bridge/v1/request" ‖ req[0:143])` |
 | Transfers, withdrawals | Signed L2 messages the operator batches (`ledger.transfer_msg`, `ledger.withdraw_msg`), with account nonces |
-| DA blob | Every changed leaf: `count u32 ‖ (index u32 ‖ pk ‖ bal u64 ‖ nonce u32)*`, 48 B per changed account; the genesis OP_RETURN carries the initial leaves in the same format |
+| DA blob | Every changed leaf, ascending: `varint(count) ‖ (varint(index delta) ‖ varint(nonce delta << 1 ‖ new) ‖ pk if new ‖ varint(bal))*` (LEB128 varints); an existing account costs a few bytes, a new one adds its 32 B key; the genesis OP_RETURN carries the initial leaves in the same format |
 | Beneficiary | The account credited with the request bonds of the batch |
 
 Program rules, on top of the bridge's: a request is honoured if its signature, nonce and balance are valid, and
