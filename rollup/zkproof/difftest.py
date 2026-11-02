@@ -185,6 +185,31 @@ def s_small(tag, amount=50_000):
     return s
 
 
+def s_one_sender():
+    """One key signs 10 transfers and a withdrawal: the batch check keeps one term for that key."""
+    a = k("one sender")
+    s = Scenario("one sender", leaves=[(a[1], 1_000_000, 0)])
+    for j in range(10):
+        s.transfer(a, k(f"one sender to {j}")[1], 10_000 + j)
+    s.withdraw(a, 20_000, dest("tr", "one sender w"))
+    return s
+
+
+SECP_N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
+SECP_P = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2F
+
+
+def resign(s, j, sig):
+    """Replace transfer j's signature."""
+    s.b.transfers[j] = s.b.transfers[j][:4] + (sig,)
+
+
+def twelve(s, a, b):
+    for _ in range(6):
+        s.transfer(a, b[1], 1_000)
+        s.transfer(b, a[1], 1_000)
+
+
 def invalid(fn):
     """A valid deposit + transfer + withdrawal, then one offending operation (added in its phase)."""
     a, b, c = k("inv a"), k("inv b"), k("inv c")
@@ -197,7 +222,9 @@ def invalid(fn):
 def synthetic():
     out = [("synthetic mixed: 12 deposits, 5 transfers, 17 withdrawals, 5 requests", s_mixed().bridge()),
            ("synthetic wide: 70 withdrawals", s_wide().bridge()),
-           ("control for the INVALID cases (valid)", invalid(lambda s, a, b, c: s.transfer(a, b[1], 1_000)))]
+           ("control for the INVALID cases (valid)", invalid(lambda s, a, b, c: s.transfer(a, b[1], 1_000))),
+           ("one sender: 10 transfers and a withdrawal", s_one_sender().bridge()),
+           ("control for the batch cases: 12 transfers (valid)", invalid(lambda s, a, b, c: twelve(s, a, b)))]
     for label, fn in (
             ("bad transfer signature", lambda s, a, b, c: s.transfer(a, b[1], 1_000, bad_sig=True)),
             ("wrong transfer nonce", lambda s, a, b, c: s.transfer(a, b[1], 1_000, nonce=7)),
@@ -209,7 +236,20 @@ def synthetic():
             ("deposit for another bridge", lambda s, a, b, c: s.deposit(a[1], 50_000, "foreign", bid=sha(b"other"))),
             ("transfer creating a 1-sat account", lambda s, a, b, c: s.transfer(a, k("dusty")[1], 1)),
             ("transfer leaving the sender 1 sat", lambda s, a, b, c: s.transfer(a, b[1], 99_999)),
-            ("old value mismatch", lambda s, a, b, c: setattr(s, "old_value", s.old_value + 1))):
+            ("old value mismatch", lambda s, a, b, c: setattr(s, "old_value", s.old_value + 1)),
+            ("batch: the 7th of 12 transfer signatures bad",
+             lambda s, a, b, c: (twelve(s, a, b), resign(s, 6, s.b.transfers[6][4][:63] + bytes([s.b.transfers[6][4][63] ^ 1])))),
+            ("batch: two transfers' signatures swapped",
+             lambda s, a, b, c: (twelve(s, a, b), (lambda x, y: (resign(s, 0, y), resign(s, 1, x)))(s.b.transfers[0][4], s.b.transfers[1][4]))),
+            ("batch: transfer signature with s = n",
+             lambda s, a, b, c: (twelve(s, a, b), resign(s, 3, s.b.transfers[3][4][:32] + SECP_N.to_bytes(32, "big")))),
+            ("batch: transfer signature with r = 0",
+             lambda s, a, b, c: (twelve(s, a, b), resign(s, 3, bytes(32) + s.b.transfers[3][4][32:]))),
+            ("batch: transfer signature with r = p",
+             lambda s, a, b, c: (twelve(s, a, b), resign(s, 3, SECP_P.to_bytes(32, "big") + s.b.transfers[3][4][32:]))),
+            ("batch: bad withdrawal signature after 12 good transfers",
+             lambda s, a, b, c: (twelve(s, a, b), s.withdraw(b, 5_000, dest("tr", "bw")),
+                                 s.b.withdrawals.__setitem__(0, s.b.withdrawals[0][:4] + (bytes(64),))))):
         out.append(("INVALID " + label, invalid(fn)))
     return out
 
