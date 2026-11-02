@@ -8,6 +8,25 @@ know any of this: the rollup is one side system behind its interface (`gsr-bridg
 Exits need no operator: a user posts a forced request, and anyone with a prover and the chain's data settles it
 once it is `K` blocks old (`settle_forced`). A one-segment batch proves in ≈ 94 s on an M4 Pro CPU (measured).
 
+## Branch `scale`
+
+Branch `main` plus the scalability work, ported from gsr-bridge's `scale-monolith` branch (the earlier all-in-one
+layout). So far every change is the rollup's alone: the `gsr-bridge/` submodule tracks gsr-bridge's `scale`
+branch, which still equals `main`. `git diff main..scale` shows the whole difference.
+
+| Change (monolith commit) | Measured on this branch (`rollup/measure/compact_rollup.py` → `measurements/compact_rollup.json`) |
+|---|---|
+| The guest takes only the touched part of the tree; requests name their account, 179 B (Q12, 3616e72) | An empty batch is 35,916 cycles at 1k, 16k or 100k accounts (`main`: 54,300 cycles per account in the tree) |
+| Diff-encoded DA (Q5, 025b7e8) | 5.59 WU per changed existing account, 36.96 per new one (`main`: 49) |
+| Batch signature check (9c95028), then two cycle passes (cd09afb, 36f6269) | 31,894 cycles per transfer in a batch of 1,024 (`main`: 379,276) |
+
+At the consensus limit, one settlement filling a 4 MWU block carries 329,178 transfers between existing accounts
+(12.2 WU each, derived from the measured DA sizes; the block-sized settlement itself passes gsr consensus with the
+stand-in, 3,683,380 WU + 306,605 for the verifier). The guest's image ID is `39e4ff42…`, the same as the
+monolith's final guest, and `difftest.py` passes 51/51. Not redone here: real proofs (the zkproof results are
+`main`'s). Still to port, as bridge changes on gsr-bridge `scale`: the verifier shared by several settlements
+(Q13, Q14) and 256 deposits and requests per settlement (Q9).
+
 ## The rollup's side of the interface
 
 | | |
@@ -35,7 +54,7 @@ or new account that would create such a balance makes the batch invalid.
 | [rollup/zkproof/](rollup/zkproof/README.md) | The program in Rust (`core/`), the RISC Zero guest and prover CLI, the verifier for the bridge's settle leaves, the native-vs-guest difftest, the real-proof regtest run |
 | `rollup/tests/test_rollup.py` | The rollup through the bridge: 4 consensus cases and 6 program checks (stand-in verifier) → `measurements/offline_rollup.json` |
 | `rollup/tests/live_runs.py` | `regtest`: lifecycle, fallback, the operator gone (everyone exits in one forced settlement), censorship (`settle_forced`), attacks, reorg → `measurements/live_regtest.json` |
-| `rollup/measure/` | Settlement weights vs batch contents (`measure_costs.py`), batch capacity and per-transfer costs (`amortize.py`) |
+| `rollup/measure/` | Settlement weights vs batch contents (`measure_costs.py`), batch capacity and per-transfer costs (`amortize.py`), guest cycles and DA sizes against `main`'s whole-tree guest (`compact_rollup.py`, baseline `measurements/scalability.json`) |
 | [wallet/](wallet/README.md) | A local web playground: Alice, Bob and the operator on a private regtest node, with the stand-in or real RISC Zero proofs |
 | `rollup/paths.py` | Puts the bridge's modules on `sys.path`; every script imports it |
 

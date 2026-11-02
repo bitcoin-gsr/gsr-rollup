@@ -17,6 +17,10 @@ This folder holds the side system's state-transition program in Rust (`core/`), 
 
 ## Results (measured 2026-10-30/31, Apple M4 Pro, CPU only)
 
+**Branch `scale`:** the guest is the ported one (image `39e4ff42…`, the same as gsr-bridge `scale-monolith`'s
+final guest); `difftest.py` passes 51/51. The real proofs and verifier measurements below are branch `main`'s
+(image `2f5b61b0…`) and were not redone here; the verifier's size does not depend on the image ID.
+
 **The settlement with the real verifier** (`verifier_leaf.py measure` → `measurements/zkproof_v.json`; remeasured 2026-11-03 after gsr-bridge D-39)
 
 | | Result |
