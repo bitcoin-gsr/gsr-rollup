@@ -1,7 +1,7 @@
 [submodule "gsr-bridge"]
 	path = gsr-bridge
 	url = ../gsr-bridge
-	branch = main
+	branch = scale
 [submodule "gsr-stark-verifier"]
 	path = gsr-stark-verifier
 	url = ../gsr-stark-verifier
