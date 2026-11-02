@@ -1,4 +1,4 @@
 [submodule "gsr-bridge"]
 	path = gsr-bridge
 	url = ../gsr-bridge
-	branch = main
+	branch = scale
