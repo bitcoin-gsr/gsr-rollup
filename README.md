@@ -12,8 +12,8 @@ once it is `K` blocks old (`settle_forced`). A one-segment batch proves in ≈ 9
 ## Branch `scale`
 
 Branch `main` plus the scalability work, ported from gsr-bridge's `scale-monolith` branch (the earlier all-in-one
-layout). So far every change is the rollup's alone: the `gsr-bridge/` submodule tracks gsr-bridge's `scale`
-branch, which still equals `main`. `git diff main..scale` shows the whole difference.
+layout). The `gsr-bridge/` submodule tracks gsr-bridge's `scale` branch, which holds the bridge's part (the shared
+verifier). `git diff main..scale` shows the whole difference.
 
 | Change (monolith commit) | Measured on this branch (`rollup/measure/compact_rollup.py` → `measurements/compact_rollup.json`) |
 |---|---|

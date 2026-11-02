@@ -3,11 +3,7 @@
  "A_exits_complete": true,
  "A_exits_paid": 5,
  "reorg": {
-<<<<<<< HEAD
-  "invalidated_block": "527430d521ef9772ced3de6f1003597d179792630ba68bc829c6f7ac703d77b2",
-=======
-  "invalidated_block": "229004159de99e9f89b82553b9e4a7a05290c1a9a593fa941cdc8bbd2fd8ad1b",
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+  "invalidated_block": "0d94288eea0c7c3a46b6e17e87d26eb9512a13342b642738361f1a0cd90cb6f2",
   "s1_back_in_mempool": true,
   "height_after_invalidate": 142,
   "s1_reconfirmed_height": 143
@@ -15,15 +11,9 @@
  "log": [
   {
    "label": "A genesis",
-<<<<<<< HEAD
-   "txid": "55f5674c2382e190be435eda5ff5588292535a2fba2093c0f0e9016751e8302f",
-   "weight": 872,
-   "vsize": 218,
-=======
-   "txid": "84fed63ac72cbc2b0c052a4e3700cbd8c7079e0ef571d1ec835e5f976c8c9bd9",
+   "txid": "de8ffd1e4c75ca7ad21208676d1b738c35f0f3c16005a77899199db3a081d7ae",
    "weight": 812,
    "vsize": 203,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
    "varops": 0,
    "varops_budget": 0,
    "consensus_error": null,
@@ -34,11 +24,7 @@
   },
   {
    "label": "A deposit alice 200k",
-<<<<<<< HEAD
-   "txid": "07423722ad8506c2fce9f3932200a93687d8ea28ed756b94472b1c290ddefde8",
-=======
-   "txid": "c1e503ce689c7b4a0c603349ea51d56b0ae1dae81a2a6f67bbf1cc085106da40",
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "txid": "f685e8709619f2642bf886c6f0fcb43784d73d695e2f3724dc95d8ec8acd99da",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -50,11 +36,7 @@
   },
   {
    "label": "A deposit bob 150k",
-<<<<<<< HEAD
-   "txid": "e5d21f375ff9f646a3e1e93be6cd97a739f6e990bbe7afdc158e49a81eefe479",
-=======
-   "txid": "4b0bc72c5e46971167335e22c90ff3bc32381a0cecfbe2753f4e5986a356da67",
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "txid": "aa134159f10c9de168c26b7447ad55d18fa254fc57b26b5c3d83a07864d13501",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -66,11 +48,7 @@
   },
   {
    "label": "A malformed deposit (wrong bridge id)",
-<<<<<<< HEAD
-   "txid": "34d40c065287d42adc135cae0ec9bf7ca805010f4f815511a7df6a4b78a07d9c",
-=======
-   "txid": "68e6190aec809f9da46951ee094ccbd55f13776f3b8a29410d213a654b2eea91",
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "txid": "9df3eaeb2c8bfdc37244254c0b97bfab2cd0d27de1fbf9e73af3ed58455cb93e",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -83,19 +61,11 @@
   },
   {
    "label": "A S1 settlement (operator; 2 deposits, 1 transfer, 1 withdrawal paying bob 30k)",
-<<<<<<< HEAD
-   "txid": "6647a394e1eeaddb40a825f5fd3a5372be395b2b873da20665c10853ff59553a",
-   "weight": 5443,
-   "vsize": 1361,
-   "varops": 9450384,
-   "varops_budget": 50630000,
-=======
-   "txid": "1d2dfc3fa98252f1be829fc48ae2a3edd4a13d30793bab4cac88648bc2454cb1",
-   "weight": 4948,
-   "vsize": 1237,
-   "varops": 12048261,
-   "varops_budget": 45680000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "txid": "dbcc7a2c83262dfea370a9937c76c1a7522b5be72ad45d386402024b3e94b9c1",
+   "weight": 4992,
+   "vsize": 1248,
+   "varops": 12032889,
+   "varops_budget": 46120000,
    "consensus_error": null,
    "accepted": true,
    "reject": null,
@@ -105,19 +75,11 @@
   },
   {
    "label": "A refund of malformed deposit too early (CSV)",
-<<<<<<< HEAD
-   "txid": "3d751331fb7f0be9c06b3ed7b52a6974f0f05e7e233f7b8e207ec3e27de3dd93",
-   "weight": 737,
-   "vsize": 185,
-   "varops": 572470,
-   "varops_budget": 6870000,
-=======
-   "txid": "7ffc1a0b0801a3e5315c511169112dac71de6de3ea7f24573d16fd7e9d93d749",
+   "txid": "4e256bdb7a0c2d6624daf5a14371d47953a394b6ce5d14e2295a0baeda83ed63",
    "weight": 688,
    "vsize": 172,
    "varops": 1055162,
    "varops_budget": 6380000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
    "consensus_error": null,
    "accepted": false,
    "reject": "non-BIP68-final",
@@ -125,11 +87,7 @@
   },
   {
    "label": "A forced withdrawal request (carol 20k, bond 5000)",
-<<<<<<< HEAD
-   "txid": "b6014a6fb9661f410c8d19628d442421a2b613b2fb465c9321cd8ca025bb94b1",
-=======
-   "txid": "0ba3bc639013c387858b8b6b6c4ba09f8252189d6872ce4a607e1cd54a916c1b",
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "txid": "3d0b9133775928cab7ea6414ef9bbb919ed5bcb32947d35e5899ffbfa3f5a867",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -141,19 +99,11 @@
   },
   {
    "label": "A settle_any 1 blocks after S1 (< T_op = 3; BIP 68)",
-<<<<<<< HEAD
-   "txid": "62617d166d6694b7dd90573a662651958a5c3c752a1fdcc956c0289f6c424051",
-   "weight": 4829,
-   "vsize": 1208,
-   "varops": 8171275,
-   "varops_budget": 44990000,
-=======
-   "txid": "2dbb6a8d0bbad12cdc5fce9823cb8ee67dd2c7fea9f8b9bc07b00ce7739440da",
-   "weight": 4590,
-   "vsize": 1148,
-   "varops": 9993687,
-   "varops_budget": 42600000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "txid": "eb708b0c24ca90b51c737d944ae582af4e1805cc289761f27dbb4fe55c84b7d0",
+   "weight": 4603,
+   "vsize": 1151,
+   "varops": 9977995,
+   "varops_budget": 42730000,
    "consensus_error": null,
    "accepted": false,
    "reject": "non-BIP68-final",
@@ -161,19 +111,11 @@
   },
   {
    "label": "A S2 fallback settlement by a third party, T_op blocks after S1 (forced request honoured, pays carol 20k)",
-<<<<<<< HEAD
-   "txid": "293ebd4ad037c48f67c3378da15c7d2e116680b1857d0447c262780749d52ca0",
-   "weight": 4829,
-   "vsize": 1208,
-   "varops": 8171275,
-   "varops_budget": 44990000,
-=======
-   "txid": "6c6978775724c6be3ada99be9179afeb92e10672e1d47b662aab691118578a1b",
-   "weight": 4590,
-   "vsize": 1148,
-   "varops": 9993687,
-   "varops_budget": 42600000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "txid": "ec1b771e96fcf23628bde9afe8e5b8efc003ffce4d8cf9cb5873af6a19d9f8a7",
+   "weight": 4603,
+   "vsize": 1151,
+   "varops": 9977995,
+   "varops_budget": 42730000,
    "consensus_error": null,
    "accepted": true,
    "reject": null,
@@ -182,21 +124,12 @@
    "height": 117
   },
   {
-<<<<<<< HEAD
-   "label": "A refund of malformed deposit after R=6",
-   "txid": "3d751331fb7f0be9c06b3ed7b52a6974f0f05e7e233f7b8e207ec3e27de3dd93",
-   "weight": 737,
-   "vsize": 185,
-   "varops": 572470,
-   "varops_budget": 6870000,
-=======
    "label": "A refund of malformed deposit after R=5",
-   "txid": "7ffc1a0b0801a3e5315c511169112dac71de6de3ea7f24573d16fd7e9d93d749",
+   "txid": "4e256bdb7a0c2d6624daf5a14371d47953a394b6ce5d14e2295a0baeda83ed63",
    "weight": 688,
    "vsize": 172,
    "varops": 1055162,
    "varops_budget": 6380000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
    "consensus_error": null,
    "accepted": true,
    "reject": null,
@@ -205,11 +138,7 @@
   },
   {
    "label": "A exit request: creator asks for the whole 10000",
-<<<<<<< HEAD
-   "txid": "25ee69addc22ccdf96d1cfedc4c0d4e92c07fded36e9390951903e2069416bd6",
-=======
-   "txid": "1c4ba7065ba85c1027b9066b6071952e21b10d53a68ca45fa07f56915b423fcd",
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "txid": "4349a6ba8a056c8c747f013e52bd5174ecc68255e4529fe4fc79dfd2aa66adbb",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -221,11 +150,7 @@
   },
   {
    "label": "A exit request: alice asks for the whole 150000",
-<<<<<<< HEAD
-   "txid": "036e7211ff9e07da2195b0a9fd0cb97132e717988fc43445c61ddf4d1b8c2c56",
-=======
-   "txid": "7434ff94882442b843414844988626d42b338f91c9ca6a9b0337742544daec9d",
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "txid": "2dba3c8172feb9531252075d80ae5042fa2809548da3539503afca7835cae40d",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -237,11 +162,7 @@
   },
   {
    "label": "A exit request: bob asks for the whole 120000",
-<<<<<<< HEAD
-   "txid": "22daf7b365f231c5cec60bd565c89873a48ec3f357956ad114b7619396c7d89b",
-=======
-   "txid": "eb88868bdb14d25250112f3e0a6df4f252deb1bdd4df710277f8b6b13eef8fdd",
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "txid": "4788ea4d6f817e2d6b7a417f1f1f68379c1aad8b3d43f37352c68f217675af4a",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -253,11 +174,7 @@
   },
   {
    "label": "A exit request: carol asks for the whole 30000",
-<<<<<<< HEAD
-   "txid": "1e9b9ad955e2ee6cc2e6d500f1f8771e1f56a281bc2e6a8d3f7aae3138fbd4a3",
-=======
-   "txid": "3c6836d6a9c3fb490014c9c06fbbfd57feb6a507973d2519e63144538c0db46c",
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "txid": "38957452730c0f7baab67a8c75870bc42679b89e90a4fce39ab795e1afee7f53",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -269,11 +186,7 @@
   },
   {
    "label": "A exit request: mallory asks for the whole 5000",
-<<<<<<< HEAD
-   "txid": "c231dcd2e5b2f1a13d9a81148f23cd4d0ae9664a33f0b5acebfeba24fcd4e297",
-=======
-   "txid": "3b8732b8724105633da070f58967e645796c0b26fc393967dcea12b9811b5c8c",
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "txid": "534f04e8e17f0661c54860f0f63d536dadc385edb3bf56974c9c1ab2fa1cff00",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -285,19 +198,11 @@
   },
   {
    "label": "A settle_forced 1 blocks after the requests (< K = 4; BIP 68)",
-<<<<<<< HEAD
-   "txid": "49212561f2cd023aca0c408b49e18e90429c16ccf9ce2f1b2af8b2e729df0245",
-   "weight": 9698,
-   "vsize": 2425,
-   "varops": 13844427,
-   "varops_budget": 91680000,
-=======
-   "txid": "c828133b83f088cb927cc9f760e8fe5562fe91389644a7fe1272fd570039df25",
-   "weight": 8941,
-   "vsize": 2236,
-   "varops": 21336647,
-   "varops_budget": 84110000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "txid": "db208b4e26f82da6caadd247b00294f1ce723cdc7c8a3bf52842850c9e34d784",
+   "weight": 8954,
+   "vsize": 2239,
+   "varops": 21321011,
+   "varops_budget": 84240000,
    "consensus_error": null,
    "accepted": false,
    "reject": "non-BIP68-final",
@@ -305,19 +210,11 @@
   },
   {
    "label": "A S3 settle_forced by a watcher: 5 exits paid in one settlement (operator gone)",
-<<<<<<< HEAD
-   "txid": "7b075a7768522bf4612e97f11896ec08161978311c62c948f2c5e5cceebdd7b2",
-   "weight": 9698,
-   "vsize": 2425,
-   "varops": 13844427,
-   "varops_budget": 91680000,
-=======
-   "txid": "a27fb52b1bf6f0cbdc6cb6e22330b118f33994e23ea46cb2894c8490500ca87e",
-   "weight": 8941,
-   "vsize": 2236,
-   "varops": 21336647,
-   "varops_budget": 84110000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "txid": "7e2264faa11acbf74c29e5a415bcb4fbe6c63ef11b2e90e8ff51b4918647318e",
+   "weight": 8954,
+   "vsize": 2239,
+   "varops": 21321011,
+   "varops_budget": 84240000,
    "consensus_error": null,
    "accepted": true,
    "reject": null,
@@ -327,15 +224,9 @@
   },
   {
    "label": "B genesis",
-<<<<<<< HEAD
-   "txid": "7422ad08308d5a22cf86cc9b5fe19def73fd67d8b8b73a0c08f6e6deb43de4ed",
-   "weight": 872,
-   "vsize": 218,
-=======
-   "txid": "4353a9d87d91248600da8ece3ee7819021b313c68553646b91510123cdeb74e9",
+   "txid": "b4c3ef4a996fb8fa172387865dac4df32c42d8f97204779ebfa5dacc495a6e88",
    "weight": 812,
    "vsize": 203,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
    "varops": 0,
    "varops_budget": 0,
    "consensus_error": null,
@@ -346,11 +237,7 @@
   },
   {
    "label": "B deposit alice 200k",
-<<<<<<< HEAD
-   "txid": "46e3d34f40387910cfc8eee7c4c5f65b96f35a81d46cf6e8a4d2369568ac267c",
-=======
-   "txid": "d4ce03a7357bc1a2032f3cd5ab7280e43f02446c408b3c2c1771a85aa22acfc3",
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "txid": "4c04b0a3d827c7d7836133b7dcb634d40656f0557a21cc5132d653458ddf0b4d",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -362,11 +249,7 @@
   },
   {
    "label": "B deposit bob 150k",
-<<<<<<< HEAD
-   "txid": "96baf2bb0dc4ef9a1e8c85cdca22835601520a2a672dae6c1a912dc49593876f",
-=======
-   "txid": "b02e42f24a971b232651239c4d4d4b7d2c58ca6bb85dc2a0565129759e004cef",
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "txid": "9b49a7df337f029519ac5861761c0622faa390804f8d9b19e5a594896ec4b9b3",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -378,11 +261,7 @@
   },
   {
    "label": "B malformed deposit (wrong bridge id)",
-<<<<<<< HEAD
-   "txid": "7097136c317168c3e71284a4727b90541738d1cb151cf379c9f771d4a9faeb5d",
-=======
-   "txid": "16ac6bba8e104a9c93e3278002fd494839acc2b6d3e28ea425f961c23948039a",
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "txid": "ea91ec7eb0786c4015f5db723360cc34fd6948d4cf81c3ca97b255c2deb38e64",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -395,19 +274,11 @@
   },
   {
    "label": "B S1 settlement (operator; 2 deposits, 1 transfer, 1 withdrawal paying bob 30k)",
-<<<<<<< HEAD
-   "txid": "dbad9223d2cc0a1d5f2c2d3ca01dc6f450849493ed91f342b1a6a2516d23d151",
-   "weight": 5443,
-   "vsize": 1361,
-   "varops": 9450384,
-   "varops_budget": 50630000,
-=======
-   "txid": "5520a8b9ea324a8eea63cd0a8aea789c27bb9ad7b68eedc55acd90046234eb18",
-   "weight": 4948,
-   "vsize": 1237,
-   "varops": 12048261,
-   "varops_budget": 45680000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "txid": "4285795617e092dd6a98a1daf16d31d550227212f9e6e24f1df84fc2d5fa64c4",
+   "weight": 4992,
+   "vsize": 1248,
+   "varops": 12032889,
+   "varops_budget": 46120000,
    "consensus_error": null,
    "accepted": true,
    "reject": null,
@@ -417,19 +288,11 @@
   },
   {
    "label": "B refund of malformed deposit too early (CSV)",
-<<<<<<< HEAD
-   "txid": "7858d216329c2a15be4ea4b6e9c0e1ecbffd34af18eb9034ebce89547b297e9d",
-   "weight": 737,
-   "vsize": 185,
-   "varops": 572470,
-   "varops_budget": 6870000,
-=======
-   "txid": "72fd4ed78b4c9c11a2e9fd7744963c7fa82359396f6a091dfaf802440953d275",
+   "txid": "49829314a9051039063d23f0fbb2b8e3e3c9fc0da2f4637b73e80839b07ac56e",
    "weight": 688,
    "vsize": 172,
    "varops": 1055162,
    "varops_budget": 6380000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
    "consensus_error": null,
    "accepted": false,
    "reject": "non-BIP68-final",
@@ -437,10 +300,7 @@
   },
   {
    "label": "B deposit carol 60k",
-<<<<<<< HEAD
-   "txid": "c631026c15c5df52f35676f2a6649361ef9675c7d324f75e1d802442af08a9fd",
-=======
-   "txid": "00d698d34495b422e8baa5904a099041974f85424adfd846eef3a1dece1f4aff",
+   "txid": "2f11ff8592e2b86d116bbafeb1e77ad4c372797572f5459456f309f220c362a2",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -452,9 +312,8 @@
    "height": 128
   },
   {
-   "label": "B covenant copy: fake head with the real config",
-   "txid": "156cacb4efe4c80162f530a6b61544eab6e71e9cd7156f9d099ea44296f895ba",
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "label": "B covenant copy: fake head under the real leaves",
+   "txid": "77d2b5aaa52751895c3eb4a26c7e3f23e269fceb0c25f852ba5e50deeb9a6b16",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -466,16 +325,12 @@
    "height": 129
   },
   {
-<<<<<<< HEAD
-   "label": "B covenant copy: fake head under the real leaves",
-   "txid": "3f863317e71d02b5331a3857cee4e98eadbe603e34345b61411db27c0d16f6a0",
-=======
    "label": "B covenant copy collects carol's deposit (lineage must reject)",
-   "txid": "7385698b98eba1aa0ff131852e872f4b29e1c8b05c97ef3c867265f4b817808d",
-   "weight": 3901,
-   "vsize": 976,
+   "txid": "fef08f7c8dd0d6762505d5dd087ce4a43047cae852a55252e83fb02106d22467",
+   "weight": 3945,
+   "vsize": 987,
    "varops": null,
-   "varops_budget": 35710000,
+   "varops_budget": 36150000,
    "consensus_error": "EQUALVERIFY",
    "accepted": false,
    "reject": "mempool-script-verify-flag-failed (Script failed an OP_EQUALVERIFY operation)",
@@ -483,11 +338,11 @@
   },
   {
    "label": "B stale competing settlement on the spent head",
-   "txid": "7fc2ccd431555dc16fd1fb57542f6f3ddc79affce8a80a0655c2905a460d527a",
-   "weight": 3950,
-   "vsize": 988,
-   "varops": 9203462,
-   "varops_budget": 36200000,
+   "txid": "87979dd3f79eeded0bbfd0b383da6df78e45d36c18fbcac43276844b2343f6d6",
+   "weight": 3994,
+   "vsize": 999,
+   "varops": 9188090,
+   "varops_budget": 36640000,
    "consensus_error": null,
    "accepted": false,
    "reject": "missing-inputs",
@@ -495,11 +350,11 @@
   },
   {
    "label": "B competing proof rebased onto the new head (old root/seq bound)",
-   "txid": "9a583f6d4c24bd99f68466a753c721c1093bcaf923f36bccbcb82395d16eba04",
-   "weight": 3671,
-   "vsize": 918,
+   "txid": "ca2bd767be48ee986dda12493757be32963e8153ea6cdea3c01ab280d2203816",
+   "weight": 3715,
+   "vsize": 929,
    "varops": null,
-   "varops_budget": 33910000,
+   "varops_budget": 34350000,
    "consensus_error": "NUMEQUALVERIFY",
    "accepted": false,
    "reject": "mempool-script-verify-flag-failed (Script failed an OP_NUMEQUALVERIFY operation)",
@@ -507,8 +362,7 @@
   },
   {
    "label": "B forced request (carol 40k) ignored by the operator",
-   "txid": "d1ef6cddb1598a06bd155e90f21a57d336bdf91c87b1147f9c801c3ab2e83e05",
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "txid": "b58e4890dcf28a9ce071a6b0f63d2758528c3ad6df5372c64bf8b3c283e396b8",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -520,49 +374,8 @@
    "height": 130
   },
   {
-<<<<<<< HEAD
-   "label": "B covenant copy collects carol's deposit (lineage must reject)",
-   "txid": "666d452629460c496a65d3ab33b7d300aec277020b0036d4838106bdcb221a01",
-   "weight": 4227,
-   "vsize": 1057,
-   "varops": null,
-   "varops_budget": 38970000,
-   "consensus_error": "EQUALVERIFY",
-   "accepted": false,
-   "reject": "mempool-script-verify-flag-failed (Script failed an OP_EQUALVERIFY operation)",
-   "network": "regtest"
-  },
-  {
-   "label": "B stale competing settlement on the spent head",
-   "txid": "9b66e72ec686495a2329428bbc341ec1a0b5054918bdbebe5310129751fbd1cc",
-   "weight": 4355,
-   "vsize": 1089,
-   "varops": 8028511,
-   "varops_budget": 40250000,
-   "consensus_error": null,
-   "accepted": false,
-   "reject": "missing-inputs",
-   "network": "regtest"
-  },
-  {
-   "label": "B competing proof rebased onto the new head (old root/seq bound)",
-   "txid": "a9738a6ba64d282bf86047460a78ec959423d977fe540fd1e093af99e69369bf",
-   "weight": 3807,
-   "vsize": 952,
-   "varops": null,
-   "varops_budget": 35270000,
-   "consensus_error": "NUMEQUALVERIFY",
-   "accepted": false,
-   "reject": "mempool-script-verify-flag-failed (Script failed an OP_NUMEQUALVERIFY operation)",
-   "network": "regtest"
-  },
-  {
-   "label": "B forced request (carol 40k) ignored by the operator",
-   "txid": "9d23a6fa8e25d551226c1aff86ea06d023aac295bb5725fbba5c4e0c1d34efdd",
-=======
    "label": "B request by mallory with a bond below REQ_MIN",
-   "txid": "2fc00952f13528d7560e963a393eeb3f3f455f9a028985a6840bebbf0d3e79e8",
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "txid": "e7a252ff8dd5e5fea292129d42f57fa66e8a9c6aaecb67b4e6d088ba80435d30",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -574,34 +387,12 @@
    "height": 131
   },
   {
-<<<<<<< HEAD
-   "label": "B request by mallory with a bond below REQ_MIN",
-   "txid": "2c9461ecc7d91c51594e17d444309e482c87a873a14b0ccc8df34f330e65e9d8",
-   "weight": 616,
-   "vsize": 154,
-   "varops": 0,
-   "varops_budget": 0,
-   "consensus_error": null,
-   "accepted": true,
-   "reject": null,
-   "network": "regtest",
-   "height": 132
-  },
-  {
    "label": "B settle_forced in a version-1 tx right away (H-1)",
-   "txid": "a984583c7912973ecc0971ac6a88efc8342f8eb8c50a51f737641aa7c0103333",
-   "weight": 4873,
-   "vsize": 1219,
+   "txid": "4ba5ef3767edc04ed2ced7911177a4924b3719c6306a93d1e2a5bf83228916a2",
+   "weight": 4648,
+   "vsize": 1162,
    "varops": null,
-   "varops_budget": 45430000,
-=======
-   "label": "B settle_forced in a version-1 tx right away (H-1)",
-   "txid": "2cdd900a467ea42df4d82964ca148c15f985ada0ddb5d01acb171c712fa594c1",
-   "weight": 4635,
-   "vsize": 1159,
-   "varops": null,
-   "varops_budget": 43050000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "varops_budget": 43180000,
    "consensus_error": "VERIFY",
    "accepted": false,
    "reject": "mempool-script-verify-flag-failed (Script failed an OP_VERIFY operation)",
@@ -609,19 +400,11 @@
   },
   {
    "label": "B settle_forced with age 3 < K",
-<<<<<<< HEAD
-   "txid": "3b4cd73f2423852f1f4076054294ecf4796e1a479aac001b4c9a756aa97aa9c6",
-   "weight": 4873,
-   "vsize": 1219,
+   "txid": "39d5cf4c3027240c66d0cda199d0056fb63b8f72bea8d611237f0109a45d56ea",
+   "weight": 4648,
+   "vsize": 1162,
    "varops": null,
-   "varops_budget": 45430000,
-=======
-   "txid": "4320875e47ef3c35b6f61159453e68b8c73b170f4c682e020d31121c27ab6231",
-   "weight": 4635,
-   "vsize": 1159,
-   "varops": null,
-   "varops_budget": 43050000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "varops_budget": 43180000,
    "consensus_error": "VERIFY",
    "accepted": false,
    "reject": "mempool-script-verify-flag-failed (Script failed an OP_VERIFY operation)",
@@ -629,19 +412,11 @@
   },
   {
    "label": "B covenant copy consumes carol's request (lineage must reject)",
-<<<<<<< HEAD
-   "txid": "3c46284306da3c45e46c7cdd80df820931289e5fe9b366d8bd77a0e22c28937a",
-   "weight": 4353,
-   "vsize": 1089,
+   "txid": "d9a70b8acac3c7587e6799b9dcabc672bd30f18909e11c9514c1f3808744738a",
+   "weight": 4050,
+   "vsize": 1013,
    "varops": null,
-   "varops_budget": 40230000,
-=======
-   "txid": "6c35ef4d6e21ecc3893423decec69edc3891273776d54c62899ac70a9d27bd09",
-   "weight": 4037,
-   "vsize": 1010,
-   "varops": null,
-   "varops_budget": 37070000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "varops_budget": 37200000,
    "consensus_error": "EQUALVERIFY",
    "accepted": false,
    "reject": "mempool-script-verify-flag-failed (Script failed an OP_EQUALVERIFY operation)",
@@ -649,19 +424,11 @@
   },
   {
    "label": "B settle_forced with a bond below REQ_MIN (M-2)",
-<<<<<<< HEAD
-   "txid": "d837fdc488f6f3d293eae2544e688f2e1ea379eb965e85a8e4a07f800bf52d18",
-   "weight": 4653,
-   "vsize": 1164,
+   "txid": "596b62894c4625ed498043453c644d4611c1cb65103de6730759ee13ff0768f0",
+   "weight": 4472,
+   "vsize": 1118,
    "varops": null,
-   "varops_budget": 43230000,
-=======
-   "txid": "e2eb8f65009ae7ce61f478f3d470638169872bb6fa4a33dec5ab217ee5f49cab",
-   "weight": 4459,
-   "vsize": 1115,
-   "varops": null,
-   "varops_budget": 41290000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "varops_budget": 41420000,
    "consensus_error": "VERIFY",
    "accepted": false,
    "reject": "mempool-script-verify-flag-failed (Script failed an OP_VERIFY operation)",
@@ -669,19 +436,11 @@
   },
   {
    "label": "B settle_forced by a watcher after K blocks: carol is paid 40k without the operator",
-<<<<<<< HEAD
-   "txid": "42e1f0681f0ad3e7ab644eb67756e1cac93d316cb83ff6b87f0650f984ff458b",
-   "weight": 4873,
-   "vsize": 1219,
-   "varops": 8207035,
-   "varops_budget": 45430000,
-=======
-   "txid": "3649b09d13586e36e0f92da7103d92b7af5c7cf954bc84f7c601bef9495579b7",
-   "weight": 4635,
-   "vsize": 1159,
-   "varops": 10030847,
-   "varops_budget": 43050000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "txid": "63a4dd7c54b470dedacb94a770ca7f557d479ea9b8e7027f3ccef76be6223779",
+   "weight": 4648,
+   "vsize": 1162,
+   "varops": 10015211,
+   "varops_budget": 43180000,
    "consensus_error": null,
    "accepted": true,
    "reject": null,
@@ -690,19 +449,11 @@
   },
   {
    "label": "B request refund 6 blocks after posting (< 2K = 8; BIP 68)",
-<<<<<<< HEAD
-   "txid": "ce3842638c0a3abf7a71cf03f38f5a5cbef56a4ce0e495a0a68e903d09e0f358",
-   "weight": 808,
-   "vsize": 202,
-   "varops": 572246,
-   "varops_budget": 7580000,
-=======
-   "txid": "852191534de1836876904f5e5e845a6baeae09f02d28ba798a7d5ac7db5dafa9",
-   "weight": 924,
-   "vsize": 231,
-   "varops": 1085712,
-   "varops_budget": 8740000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "txid": "5b864e7af4f1b3c80498293d5dbbf0bdd83e8b3c74c235617dc6961a48e9339c",
+   "weight": 763,
+   "vsize": 191,
+   "varops": 1055162,
+   "varops_budget": 7130000,
    "consensus_error": null,
    "accepted": false,
    "reject": "non-BIP68-final",
@@ -710,19 +461,11 @@
   },
   {
    "label": "B unsettled request's bond refunded to the requester after 2K (M-1)",
-<<<<<<< HEAD
-   "txid": "ce3842638c0a3abf7a71cf03f38f5a5cbef56a4ce0e495a0a68e903d09e0f358",
-   "weight": 808,
-   "vsize": 202,
-   "varops": 572246,
-   "varops_budget": 7580000,
-=======
-   "txid": "852191534de1836876904f5e5e845a6baeae09f02d28ba798a7d5ac7db5dafa9",
-   "weight": 924,
-   "vsize": 231,
-   "varops": 1085712,
-   "varops_budget": 8740000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "txid": "5b864e7af4f1b3c80498293d5dbbf0bdd83e8b3c74c235617dc6961a48e9339c",
+   "weight": 763,
+   "vsize": 191,
+   "varops": 1055162,
+   "varops_budget": 7130000,
    "consensus_error": null,
    "accepted": true,
    "reject": null,
@@ -731,15 +474,9 @@
   },
   {
    "label": "R genesis",
-<<<<<<< HEAD
-   "txid": "3b0301bb087658febf7e570c89b9c88a74e39a02d4da6a3d4c15dcd8e8b09e02",
-   "weight": 872,
-   "vsize": 218,
-=======
-   "txid": "67d47cb951b2ba500829003c05b5cc56cafa8ec67a4c06bf01dc38312627801f",
+   "txid": "dd5da61d136773c563d70d007f7252c551716bd54d837d1142feae3bd0cfc8bc",
    "weight": 812,
    "vsize": 203,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
    "varops": 0,
    "varops_budget": 0,
    "consensus_error": null,
@@ -750,11 +487,7 @@
   },
   {
    "label": "R deposit alice 200k",
-<<<<<<< HEAD
-   "txid": "dd0b901d31d740fb8419688140a540ea2a0d7470be8389ab55e7c58a20782fbb",
-=======
-   "txid": "3033639608d338393319082c59ead162637a94470276eba081441bdb42896cd0",
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "txid": "f82284da35c27a1e4d8812f98f1e59f9f6d9a5684c144102843cedc235aff451",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -766,11 +499,7 @@
   },
   {
    "label": "R deposit bob 150k",
-<<<<<<< HEAD
-   "txid": "aaafa3e2d340bbaa7e7b72954e4333eedac0c42f107588e929030959eafa0813",
-=======
-   "txid": "48c1b22aa8c9ac33e3554f66d297aa71f8653191db25c6d049f743f94b297134",
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "txid": "74c07e41dc256dcf5ebd993aae157923e920fd63ba858e8f74af25d01650bb4c",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -782,11 +511,7 @@
   },
   {
    "label": "R malformed deposit (wrong bridge id)",
-<<<<<<< HEAD
-   "txid": "b2d9d4c918515c3093857a9dbcd7e5e71580e6b34b144c5193388399e5f38bf4",
-=======
-   "txid": "102264280cf09d3696f3554e0d90a3571dd4d2bffff4147ca678bd1462e31a29",
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "txid": "3213a37c2ad02c4e60ba4747a287567e73523708da09c7480024ee74cb79cc9e",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -799,19 +524,11 @@
   },
   {
    "label": "R S1 settlement (operator; 2 deposits, 1 transfer, 1 withdrawal paying bob 30k)",
-<<<<<<< HEAD
-   "txid": "8a1100f4d9237902b8677caa6e8e83439ab0f5ec12f23fd29887b875a1452376",
-   "weight": 5443,
-   "vsize": 1361,
-   "varops": 9450384,
-   "varops_budget": 50630000,
-=======
-   "txid": "b07de3788e84cac84f5f1f203a9885418ae1be5ea249dbd4f6f47353a9a55f95",
-   "weight": 4948,
-   "vsize": 1237,
-   "varops": 12048261,
-   "varops_budget": 45680000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "txid": "d737916c6841182d461f82045b013a89792084e81b706d5f64a4322d9c90c258",
+   "weight": 4992,
+   "vsize": 1248,
+   "varops": 12032889,
+   "varops_budget": 46120000,
    "consensus_error": null,
    "accepted": true,
    "reject": null,
@@ -821,19 +538,11 @@
   },
   {
    "label": "R refund of malformed deposit too early (CSV)",
-<<<<<<< HEAD
-   "txid": "fa60970711762051a02b398ad6332138cedd9d46e68a104cd54b72b92bf14c36",
-   "weight": 737,
-   "vsize": 185,
-   "varops": 572470,
-   "varops_budget": 6870000,
-=======
-   "txid": "ecf0ceeda6afc460c7880ed61fe5fe18f77d478a1880068b0ddfacd9d0660202",
+   "txid": "d5ef149a3b65fee3876bcbef303aa92bc74780f92aa54fefb33b10c7f7159a97",
    "weight": 688,
    "vsize": 172,
    "varops": 1055162,
    "varops_budget": 6380000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
    "consensus_error": null,
    "accepted": false,
    "reject": "non-BIP68-final",

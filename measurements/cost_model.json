@@ -2,428 +2,228 @@
  "settle_vs_deposits": [
   {
    "d": 0,
-<<<<<<< HEAD
-   "da_bytes": 4,
-   "weight": 3487,
-   "vsize": 872,
-   "n_in": 2,
-   "n_out": 2,
-   "varops": 6631778,
-   "budget": 32070000,
-=======
    "da_bytes": 1,
-   "weight": 3161,
-   "vsize": 791,
+   "weight": 3205,
+   "vsize": 802,
    "n_in": 2,
    "n_out": 2,
-   "varops": 6381243,
-   "budget": 28810000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "varops": 6365871,
+   "budget": 29250000,
    "error": null
   },
   {
    "d": 1,
-<<<<<<< HEAD
-   "da_bytes": 52,
-   "weight": 4355,
-   "vsize": 1089,
-   "n_in": 3,
-   "n_out": 2,
-   "varops": 8028511,
-   "budget": 40250000,
-=======
    "da_bytes": 38,
-   "weight": 3950,
-   "vsize": 988,
+   "weight": 3994,
+   "vsize": 999,
    "n_in": 3,
    "n_out": 2,
-   "varops": 9203462,
-   "budget": 36200000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "varops": 9188090,
+   "budget": 36640000,
    "error": null
   },
   {
    "d": 2,
-<<<<<<< HEAD
-   "da_bytes": 100,
-   "weight": 5223,
-   "vsize": 1306,
-   "n_in": 4,
-   "n_out": 2,
-   "varops": 9423684,
-   "budget": 48430000,
-=======
    "da_bytes": 75,
-   "weight": 4739,
-   "vsize": 1185,
+   "weight": 4783,
+   "vsize": 1196,
    "n_in": 4,
    "n_out": 2,
-   "varops": 12024121,
-   "budget": 43590000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "varops": 12008749,
+   "budget": 44030000,
    "error": null
   },
   {
    "d": 4,
-<<<<<<< HEAD
-   "da_bytes": 196,
-   "weight": 6961,
-   "vsize": 1741,
-   "n_in": 6,
-   "n_out": 2,
-   "varops": 12223926,
-   "budget": 64810000,
-=======
    "da_bytes": 149,
-   "weight": 6319,
-   "vsize": 1580,
+   "weight": 6363,
+   "vsize": 1591,
    "n_in": 6,
    "n_out": 2,
-   "varops": 17672775,
-   "budget": 58390000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "varops": 17657403,
+   "budget": 58830000,
    "error": null
   },
   {
    "d": 8,
-<<<<<<< HEAD
-   "da_bytes": 388,
-   "weight": 10435,
-   "vsize": 2609,
-   "n_in": 10,
-   "n_out": 2,
-   "varops": 17848186,
-   "budget": 97550000,
-=======
    "da_bytes": 297,
-   "weight": 9477,
-   "vsize": 2370,
+   "weight": 9521,
+   "vsize": 2381,
    "n_in": 10,
    "n_out": 2,
-   "varops": 28996419,
-   "budget": 87970000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "varops": 28981047,
+   "budget": 88410000,
    "error": null
   },
   {
    "d": 16,
-<<<<<<< HEAD
-   "da_bytes": 772,
-   "weight": 17379,
-   "vsize": 4345,
-   "n_in": 18,
-   "n_out": 2,
-   "varops": 29212290,
-   "budget": 162990000,
-=======
    "da_bytes": 593,
-   "weight": 15789,
-   "vsize": 3948,
+   "weight": 15833,
+   "vsize": 3959,
    "n_in": 18,
    "n_out": 2,
-   "varops": 51761851,
-   "budget": 147090000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "varops": 51746479,
+   "budget": 147530000,
    "error": null
   },
   {
    "d": 32,
-<<<<<<< HEAD
-   "da_bytes": 1540,
-   "weight": 31267,
-   "vsize": 7817,
-   "n_in": 34,
-   "n_out": 2,
-   "varops": 52402834,
-   "budget": 293870000,
-=======
    "da_bytes": 1185,
-   "weight": 28413,
-   "vsize": 7104,
+   "weight": 28457,
+   "vsize": 7115,
    "n_in": 34,
    "n_out": 2,
-   "varops": 97752491,
-   "budget": 265330000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "varops": 97737119,
+   "budget": 265770000,
    "error": null
   }
  ],
  "settle_vs_requests": [
   {
    "r": 1,
-<<<<<<< HEAD
-   "da_bytes": 100,
-   "weight": 4936,
-   "vsize": 1234,
-   "n_in": 3,
-   "n_out": 3,
-   "varops": 8684338,
-   "budget": 46060000,
-=======
    "da_bytes": 42,
-   "weight": 4668,
-   "vsize": 1167,
+   "weight": 4712,
+   "vsize": 1178,
    "n_in": 3,
    "n_out": 3,
-   "varops": 10507807,
-   "budget": 43380000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "varops": 10492435,
+   "budget": 43820000,
    "error": null
   },
   {
    "r": 2,
-<<<<<<< HEAD
-   "da_bytes": 148,
-   "weight": 6128,
-   "vsize": 1532,
-   "n_in": 4,
-   "n_out": 4,
-   "varops": 10085160,
-   "budget": 57480000,
-=======
    "da_bytes": 47,
-   "weight": 5729,
-   "vsize": 1433,
+   "weight": 5773,
+   "vsize": 1444,
    "n_in": 4,
    "n_out": 4,
-   "varops": 13327637,
-   "budget": 53490000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "varops": 13312265,
+   "budget": 53930000,
    "error": null
   },
   {
    "r": 4,
-<<<<<<< HEAD
-   "da_bytes": 244,
-   "weight": 8508,
-   "vsize": 2127,
-   "n_in": 6,
-   "n_out": 6,
-   "varops": 12896340,
-   "budget": 80280000,
-=======
    "da_bytes": 57,
-   "weight": 7847,
-   "vsize": 1962,
+   "weight": 7891,
+   "vsize": 1973,
    "n_in": 6,
    "n_out": 6,
-   "varops": 18977169,
-   "budget": 73670000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "varops": 18961797,
+   "budget": 74110000,
    "error": null
   },
   {
    "r": 8,
-<<<<<<< HEAD
-   "da_bytes": 244,
-   "weight": 13076,
-   "vsize": 3269,
-   "n_in": 10,
-   "n_out": 10,
-   "varops": 18563460,
-   "budget": 123960000,
-=======
    "da_bytes": 57,
-   "weight": 12063,
-   "vsize": 3016,
+   "weight": 12107,
+   "vsize": 3027,
    "n_in": 10,
    "n_out": 10,
-   "varops": 30322113,
-   "budget": 113830000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "varops": 30306741,
+   "budget": 114270000,
    "error": null
   },
   {
    "r": 16,
-<<<<<<< HEAD
-   "da_bytes": 244,
-   "weight": 22212,
-   "vsize": 5553,
-   "n_in": 18,
-   "n_out": 18,
-   "varops": 30084156,
-   "budget": 211320000,
-=======
    "da_bytes": 57,
-   "weight": 20495,
-   "vsize": 5124,
+   "weight": 20539,
+   "vsize": 5135,
    "n_in": 18,
    "n_out": 18,
-   "varops": 53202377,
-   "budget": 194150000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "varops": 53187005,
+   "budget": 194590000,
    "error": null
   },
   {
    "r": 32,
-<<<<<<< HEAD
-   "da_bytes": 244,
-   "weight": 40484,
-   "vsize": 10121,
-   "n_in": 34,
-   "n_out": 34,
-   "varops": 53895404,
-   "budget": 386040000,
-=======
    "da_bytes": 58,
-   "weight": 37360,
-   "vsize": 9340,
+   "weight": 37404,
+   "vsize": 9351,
    "n_in": 34,
    "n_out": 34,
-   "varops": 99751449,
-   "budget": 354800000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "varops": 99736077,
+   "budget": 355240000,
    "error": null
   }
  ],
  "settle_vs_transfers": [
   {
    "transfers_to_new_accounts": 1,
-<<<<<<< HEAD
-   "da_bytes": 100,
-   "weight": 3794,
-   "vsize": 949,
-   "n_in": 2,
-   "n_out": 2,
-   "varops": 7265988,
-   "budget": 35140000,
-=======
    "da_bytes": 42,
-   "weight": 3614,
-   "vsize": 904,
+   "weight": 3658,
+   "vsize": 915,
    "n_in": 2,
    "n_out": 2,
-   "varops": 7670449,
-   "budget": 33340000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "varops": 7655077,
+   "budget": 33780000,
    "error": null
   },
   {
    "transfers_to_new_accounts": 10,
-<<<<<<< HEAD
-   "da_bytes": 676,
-   "weight": 4372,
-   "vsize": 1093,
-   "n_in": 2,
-   "n_out": 2,
-   "varops": 7289028,
-   "budget": 40920000,
-=======
    "da_bytes": 381,
-   "weight": 3955,
-   "vsize": 989,
+   "weight": 3999,
+   "vsize": 1000,
    "n_in": 2,
    "n_out": 2,
-   "varops": 7685809,
-   "budget": 36750000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "varops": 7670437,
+   "budget": 37190000,
    "error": null
   },
   {
    "transfers_to_new_accounts": 50,
-<<<<<<< HEAD
-   "da_bytes": 2596,
-   "weight": 6292,
-   "vsize": 1573,
-   "n_in": 2,
-   "n_out": 2,
-   "varops": 7365828,
-   "budget": 60120000,
-=======
    "da_bytes": 1821,
-   "weight": 5395,
-   "vsize": 1349,
+   "weight": 5439,
+   "vsize": 1360,
    "n_in": 2,
    "n_out": 2,
-   "varops": 7742129,
-   "budget": 51150000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "varops": 7726757,
+   "budget": 51590000,
    "error": null
   },
   {
    "transfers_to_new_accounts": 100,
-<<<<<<< HEAD
-   "da_bytes": 4996,
-   "weight": 8692,
-   "vsize": 2173,
-   "n_in": 2,
-   "n_out": 2,
-   "varops": 7463108,
-   "budget": 84120000,
-=======
    "da_bytes": 3621,
-   "weight": 7195,
-   "vsize": 1799,
+   "weight": 7239,
+   "vsize": 1810,
    "n_in": 2,
    "n_out": 2,
-   "varops": 7813809,
-   "budget": 69150000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "varops": 7798437,
+   "budget": 69590000,
    "error": null
   }
  ],
  "settle_vs_withdrawals": [
   {
    "withdrawals": 1,
-<<<<<<< HEAD
-   "da_bytes": 52,
-   "weight": 3918,
-   "vsize": 980,
-   "n_in": 2,
-   "n_out": 3,
-   "varops": 7287568,
-   "budget": 36380000,
-=======
    "da_bytes": 6,
-   "weight": 3750,
-   "vsize": 938,
+   "weight": 3794,
+   "vsize": 949,
    "n_in": 2,
    "n_out": 3,
-   "varops": 7694589,
-   "budget": 34700000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "varops": 7679217,
+   "budget": 35140000,
    "error": null
   },
   {
    "withdrawals": 8,
-<<<<<<< HEAD
-   "da_bytes": 196,
-   "weight": 5266,
-   "vsize": 1317,
-   "n_in": 2,
-   "n_out": 10,
-   "varops": 7323140,
-   "budget": 49860000,
-=======
    "da_bytes": 21,
-   "weight": 4969,
-   "vsize": 1243,
+   "weight": 5013,
+   "vsize": 1254,
    "n_in": 2,
    "n_out": 10,
-   "varops": 7722481,
-   "budget": 46890000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "varops": 7707109,
+   "budget": 47330000,
    "error": null
   },
   {
    "withdrawals": 64,
-<<<<<<< HEAD
-   "da_bytes": 196,
-   "weight": 14898,
-   "vsize": 3725,
-   "n_in": 2,
-   "n_out": 66,
-   "varops": 7541436,
-   "budget": 146180000,
-=======
    "da_bytes": 21,
-   "weight": 14601,
-   "vsize": 3651,
+   "weight": 14645,
+   "vsize": 3662,
    "n_in": 2,
    "n_out": 66,
-   "varops": 7940777,
-   "budget": 143210000,
->>>>>>> 3acfe8c (Scale: measurements and docs for the ported side system)
+   "varops": 7925405,
+   "budget": 143650000,
    "error": null
   }
  ],

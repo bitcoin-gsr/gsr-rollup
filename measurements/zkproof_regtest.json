@@ -1,46 +1,131 @@
 {
- "image_id": "b72ba74302d7987ad0d6930dcc14f1fe28aa7d158a225bf4690f18c49c669634",
- "pi": "ac03b2d975041ff15ef62274af4b5a10a54d91601a58a690cf6261afa92cd2bf",
- "receipt_claim": "2675f379bf12971f8ac6720fa2446e7e0c9835bfe0ba6ec43f1ba45352ef4525",
- "control_root": "ad38413aec70f8b75cb9eddffe2185168a942fa0883c4da459a81208b18bffe4",
+ "image_id": "39e4ff42f8a5a72c14003a7a983eab5317da97e9a2470f28af3e5f39d5e00df5",
+ "pi": "81fe9c808573e64984e6552f51f75b00d1ab2b217ff4d752ab3a42391b9fe938",
+ "receipt_claim": "1d659f27d69e05226757e7793577f166578916ad193adc4469ca1ccec7030151",
+ "control_root": "0917c2bbb153de28cd26a5702459e5fca5071d3fd6c65421d0fa000000000000",
  "inner_control_root": "a54dc85ac99f851c92d7c96d7318af41dbe7c0194edfcc37eb4d422a998c1f56",
  "stats": {
-  "cycles_total": 1048576,
-  "cycles_user": 679022,
-  "identity_sha256_padded_seconds": 15.538599292,
-  "image_id": "b72ba74302d7987ad0d6930dcc14f1fe28aa7d158a225bf4690f18c49c669634",
-  "lift_join_seconds": 56.137322,
-  "seal_words": 55667,
-  "segment_proving_seconds": 302.838120125,
+  "cycles_total": 524288,
+  "cycles_user": 365943,
+  "fri_params": {
+   "cap_log": 5,
+   "fri_fold_po2": 4,
+   "fri_min_degree": 256,
+   "log_inv_rate": 4,
+   "pow_bits": 28,
+   "queries": 18
+  },
+  "hashfn": "sha-256-padded-t26",
+  "identity_sha256_padded_seconds": 109.416217917,
+  "image_id": "39e4ff42f8a5a72c14003a7a983eab5317da97e9a2470f28af3e5f39d5e00df5",
+  "lift_join_seconds": 9.96006425,
+  "seal_words": 25076,
+  "segment_proving_seconds": 41.703031125,
   "segments": 1
  },
  "proving": {
-  "wall_seconds": 374.58,
-  "user_cpu_seconds": 2001.41,
-  "peak_memory_bytes": 10107657872,
+  "wall_seconds": 161.16,
+  "user_cpu_seconds": 1572.03,
+  "peak_memory_bytes": 4899901424,
   "machine": "Apple M4 Pro, CPU only (RISC0_SKIP_METAL)"
  },
  "S1": {
   "label": "S1 settlement with the RISC Zero receipt (operator; 2 deposits, 1 transfer, 1 withdrawal paying bob 30k; no oracle)",
-  "txid": "a74479aab5b5d84bfac1ee087efaf43b15a4c8b262a67b01a5e0f23a3b2d09d0",
-  "weight": 286799,
-  "vsize": 71700,
-  "varops": 1564750639,
-  "varops_budget": 2864190000,
+  "txid": "6c3dd0831ae8e8ac4491f3a8923f335c24f03cd07681b957fc6a572dcc441a17",
+  "weight": 173615,
+  "vsize": 43404,
+  "varops": 1134455736,
+  "varops_budget": 1732350000,
   "consensus_error": null,
   "accepted": true,
   "reject": null,
   "network": "regtest",
-  "da_bytes": 148,
+  "da_bytes": 112,
   "height": 114
  },
  "da_replay_root_matches": true,
+ "old_root_check": {
+  "receipt": "bridge/zkproof/fixtures/receipt-5edc9538",
+  "receipt_inner_control_root": "5edc9538daecff76cae54c2228303261edeeb93ecb9a5547b250fa2c550a5b01",
+  "cases": {
+   "old image, old root 5edc9538 (control)": {
+    "weight": 306999,
+    "gsrnet_vector_runner": {
+     "budget": 3069490000,
+     "varops": 1851205189
+    },
+    "gsr_meter": {
+     "ok": true,
+     "error": "No error",
+     "transaction_weight": 306999,
+     "budget": 3069490000,
+     "varops": 1851205189,
+     "main_pc": 77139,
+     "pc": 3378409,
+     "sha256_calls": 4714,
+     "macro_references": 134896,
+     "unrolled_bytes": 3378410,
+     "peak_entries": 2652,
+     "peak_payload_bytes": 333529,
+     "final_stack_exact_true": true,
+     "immediate_success": false
+    }
+   },
+   "old image, stock root a54dc85a (root alone differs)": {
+    "weight": 306999,
+    "gsrnet_vector_runner": {
+     "budget": 3069490000,
+     "error": "VERIFY"
+    },
+    "gsr_meter": {
+     "ok": false,
+     "error": "Script failed an OP_VERIFY operation",
+     "transaction_weight": 306999,
+     "budget": 3069490000,
+     "varops": 286177912,
+     "main_pc": 17637,
+     "pc": 3371,
+     "sha256_calls": 5,
+     "macro_references": 134896,
+     "unrolled_bytes": 3378410,
+     "peak_entries": 900,
+     "peak_payload_bytes": 306102,
+     "final_stack_exact_true": false,
+     "immediate_success": false
+    }
+   },
+   "new image, stock root (current leaf)": {
+    "weight": 306999,
+    "gsrnet_vector_runner": {
+     "budget": 3069490000,
+     "error": "VERIFY"
+    },
+    "gsr_meter": {
+     "ok": false,
+     "error": "Script failed an OP_VERIFY operation",
+     "transaction_weight": 306999,
+     "budget": 3069490000,
+     "varops": 286177912,
+     "main_pc": 17637,
+     "pc": 3371,
+     "sha256_calls": 5,
+     "macro_references": 134896,
+     "unrolled_bytes": 3378410,
+     "peak_entries": 900,
+     "peak_payload_bytes": 306102,
+     "final_stack_exact_true": false,
+     "immediate_success": false
+    }
+   }
+  },
+  "ok": true
+ },
  "transactions": [
   {
    "label": "genesis (settle leaves with the real verifier)",
-   "txid": "005a61082a2771978e31002efac03080ad88dab90d3efb65b5775fb26f3a26cd",
-   "weight": 872,
-   "vsize": 218,
+   "txid": "294ec250438a78f34d7c735f8b5832e00e64c404b660d6b6ec1be0c90ca90eed",
+   "weight": 812,
+   "vsize": 203,
    "varops": 0,
    "varops_budget": 0,
    "consensus_error": null,
@@ -51,7 +136,7 @@
   },
   {
    "label": "deposit alice 200k",
-   "txid": "2865bc30e7e675f1783e21bf3cbe250939da887f24b6b967bf41f50ea3841e2c",
+   "txid": "ea1ad85bd54edd44a07bb91b7cb328a546c83b490939d721f2c6dbe7e8972cb2",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -63,7 +148,7 @@
   },
   {
    "label": "deposit bob 150k",
-   "txid": "3a66d54576ff1cdf9a6f8d5ed078cfca65d458efed3046f43d9eece313a61d52",
+   "txid": "ff47e962574f8b5d3290996d09752f1d4dd72659cbe96067503dd626a45080d8",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -76,28 +161,64 @@
   },
   {
    "label": "NEG S1 with the receipt of another transition",
-   "txid": "5291d4340571c80057dbc82896735aa3280ba145f4b2d10da756d82661084c90",
-   "weight": 286799,
-   "vsize": 71700,
+   "txid": "171987d33578937ce782e82231239059d5da04e0d6ebf8c77790750133e695ac",
+   "weight": 173615,
+   "vsize": 43404,
    "varops": null,
-   "varops_budget": 2864190000,
-   "consensus_error": "NUMEQUALVERIFY",
+   "varops_budget": 1732350000,
+   "consensus_error": "VERIFY",
    "accepted": false,
-   "reject": "mempool-script-verify-flag-failed (Script failed an OP_NUMEQUALVERIFY operation)",
+   "reject": "mempool-script-verify-flag-failed (Script failed an OP_VERIFY operation)",
+   "network": "regtest"
+  },
+  {
+   "label": "NEG S1 with the same batch's stock-parameter receipt",
+   "txid": "3549e2aab35883e6a73ee14638b4478ed87b8b214b084b445dcd0c7ab75934fe",
+   "weight": 311760,
+   "vsize": 77940,
+   "varops": null,
+   "varops_budget": 3113800000,
+   "consensus_error": "VERIFY",
+   "accepted": false,
+   "reject": "mempool-script-verify-flag-failed (Script failed an OP_VERIFY operation)",
+   "network": "regtest"
+  },
+  {
+   "label": "NEG S1 with the proof-of-work nonce + 1",
+   "txid": "eb97b98cb0fd62afc4def73a396a3decb9eb184d82239e588f02d58159922eb2",
+   "weight": 173615,
+   "vsize": 43404,
+   "varops": null,
+   "varops_budget": 1732350000,
+   "consensus_error": "VERIFY",
+   "accepted": false,
+   "reject": "mempool-script-verify-flag-failed (Script failed an OP_VERIFY operation)",
+   "network": "regtest"
+  },
+  {
+   "label": "NEG S1 with a receipt made under the old control root 5edc9538",
+   "txid": "58b9f09c1bf32b1c5df267d7d5da1210bac834593e8e5dd0485a12ba6d9b65aa",
+   "weight": 311760,
+   "vsize": 77940,
+   "varops": null,
+   "varops_budget": 3113800000,
+   "consensus_error": "VERIFY",
+   "accepted": false,
+   "reject": "mempool-script-verify-flag-failed (Script failed an OP_VERIFY operation)",
    "network": "regtest"
   },
   {
    "label": "S1 settlement with the RISC Zero receipt (operator; 2 deposits, 1 transfer, 1 withdrawal paying bob 30k; no oracle)",
-   "txid": "a74479aab5b5d84bfac1ee087efaf43b15a4c8b262a67b01a5e0f23a3b2d09d0",
-   "weight": 286799,
-   "vsize": 71700,
-   "varops": 1564750639,
-   "varops_budget": 2864190000,
+   "txid": "6c3dd0831ae8e8ac4491f3a8923f335c24f03cd07681b957fc6a572dcc441a17",
+   "weight": 173615,
+   "vsize": 43404,
+   "varops": 1134455736,
+   "varops_budget": 1732350000,
    "consensus_error": null,
    "accepted": true,
    "reject": null,
    "network": "regtest",
-   "da_bytes": 148,
+   "da_bytes": 112,
    "height": 114
   }
  ]

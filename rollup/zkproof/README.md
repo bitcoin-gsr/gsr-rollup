@@ -97,7 +97,7 @@ Still assumed: the same toolchain (`rust-toolchain.toml`, the RISC Zero toolchai
 |---|---|
 | `core/src/lib.rs` | The program (`run_program`): account sum tree, transfers, withdrawals, requests, deposits, payouts (`wd_hash`), DA blob, T_rest, th, pi; input parser. |
 | `core/examples/ledger.rs` | Native run: prints T_rest, th, pi, the DA blob and the request results. `ledger.py::run_program` calls it (and builds it on first use). |
-| `methods/guest` | The guest: `journal(input)` (= pi of one batch) → `commit_slice`. |
+| `methods/guest` | The guest: `journal(input)` (= pi of one batch) → `commit_slice`. `src/bin/aggregate.rs`: the shared verifier's aggregation guest (gsr-bridge SPEC §5.1): `env::verify` per record `image_id ‖ pi`, journal `h_1 ‖ … ‖ h_m`. |
 | `methods/build.rs`, `remap-rustc.sh`, `guest/vendor/` | Reproducible image ID (above). |
 | `host/src/main.rs` | `bridge-host id \| exec <input> \| prove <input> <out>`. `prove` runs segments → lift/join → `identity_sha256_padded`, verifies natively, and writes `receipt.json`, `seal.bin`, `journal.bin` and `stats.json`. |
 | `difftest.py` | Differential test: native run against the guest (executor) → `measurements/zkproof_difftest.json` |
@@ -119,9 +119,12 @@ python3 regtest_one_batch.py exit-prepare   # operator gone: tree rebuilt from t
 /usr/bin/time -l target/release/bridge-host prove build/regtest-real/exit-forced.bin build/regtest-real/receipt-forced 2> build/regtest-real/prove-time-forced.txt
 /usr/bin/time -l target/release/bridge-host prove build/regtest-real/exit-any.bin build/regtest-real/receipt-any 2> build/regtest-real/prove-time-any.txt
 python3 regtest_one_batch.py exit-finish    # S2 settle_forced pays carol → S3 settle_any pays alice → DA replay
+python3 regtest_shared.py prepare      # two bridges with the shared leaves, their deposits, input_a.bin, input_b.bin, G_v
+/usr/bin/time -l target/release/bridge-host agg-prove build/regtest-shared/agg fri-params.json build/regtest-shared/input_a.bin build/regtest-shared/input_b.bin 2> build/regtest-shared/prove-time.txt
+python3 regtest_shared.py finish       # 3 altered transactions rejected → V → S_A, S_B with certificates → DA replay
 ```
 
-The regtest node is private (gsr-net binary, `-acceptnonstdtxn=0`), ports 28843/28844. `regtest_all_runs.py`, which replayed `live_runs.py`'s scenarios with a real proof per settlement (`measurements/zkproof_live_*.json`), was removed with the freezes it exercised (D-34; in git at tag `research-record`).
+The regtest node is private (gsr-net binary, `-acceptnonstdtxn=0`), ports 28843/28844 (`regtest_shared.py`: 28853/28854). `regtest_all_runs.py`, which replayed `live_runs.py`'s scenarios with a real proof per settlement (`measurements/zkproof_live_*.json`), was removed with the freezes it exercised (D-34; in git at tag `research-record`).
 
 **capnp.** The gsr and gsr-net `bitcoin-cli` and `test_bitcoin` builds link Homebrew's capnp 1.2.0, which Homebrew has replaced with 1.5.0. Neither uses IPC here, so the runs set `DYLD_LIBRARY_PATH` to `rollup/build/capnp-shim` (the top-level README makes it): 1.2.0-named symlinks to the 1.5.0 dylibs.
 

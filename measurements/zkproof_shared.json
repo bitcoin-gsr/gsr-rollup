@@ -1,0 +1,297 @@
+{
+ "image_id": "39e4ff42f8a5a72c14003a7a983eab5317da97e9a2470f28af3e5f39d5e00df5",
+ "aggregation_image_id": "9862e642cac941f0d9923100122f3217cf5e76b05bf761cc982918007df6d55d",
+ "claims": [
+  "0e18ca8f8f147b153de4acc55fdac88631fd2482e447a2a47630061d53de2e2f",
+  "19c483fcbb638df00216f2eaf1532d12aeff2ded1b8ce91d83e6e08813c609ab"
+ ],
+ "aggregation_receipt_claim": "52444cc74b2ba4ad1e36d47c48e784945618b8cc0d564bd64aedc46830dd8129",
+ "control_root": "0917c2bbb153de28cd26a5702459e5fca5071d3fd6c65421d0fa000000000000",
+ "inner_control_root": "a54dc85ac99f851c92d7c96d7318af41dbe7c0194edfcc37eb4d422a998c1f56",
+ "hashfn": "sha-256-padded-t26",
+ "stats": {
+  "aggregate_succinct_seconds": 35.569102,
+  "cycles_total": 65536,
+  "cycles_user": 18337,
+  "fri_params": {
+   "cap_log": 5,
+   "fri_fold_po2": 4,
+   "fri_min_degree": 256,
+   "log_inv_rate": 4,
+   "pow_bits": 28,
+   "queries": 18
+  },
+  "hashfn": "sha-256-padded-t26",
+  "identity_sha256_padded_seconds": 47.057668042,
+  "image_id": "9862e642cac941f0d9923100122f3217cf5e76b05bf761cc982918007df6d55d",
+  "seal_words": 25076,
+  "segments": 1,
+  "settlements": [
+   {
+    "cycles_user": 368995,
+    "input": "rollup/zkproof/build/regtest-shared/input_a.bin",
+    "seconds": 51.944481041,
+    "segments": 1
+   },
+   {
+    "cycles_user": 302379,
+    "input": "rollup/zkproof/build/regtest-shared/input_b.bin",
+    "seconds": 51.982307,
+    "segments": 1
+   }
+  ]
+ },
+ "proving": {
+  "wall_seconds": 186.59,
+  "user_cpu_seconds": 1802.29,
+  "peak_memory_bytes": 4902277200,
+  "machine": "Apple M4 Pro, CPU only (RISC0_SKIP_METAL)"
+ },
+ "aggregation_verifier": {
+  "bytes": 77303,
+  "uncompressed_bytes": 161847,
+  "anchor": {
+   "input_bytes": 161847,
+   "output_bytes": 178807,
+   "rewritten": 8480,
+   "kept": 0,
+   "witness_items": 284,
+   "min_depth": 320,
+   "compressed_bytes": 77303,
+   "tried": {
+    "none": 91589,
+    "512": 78009,
+    "384": 77795,
+    "320": 77303,
+    "288": 77453,
+    "256": 77676,
+    "224": 77800,
+    "192": 78909
+   },
+   "seconds": 127.9
+  },
+  "compress": {
+   "input_bytes": 178807,
+   "output_bytes": 77303,
+   "declarations": 663,
+   "decl_len": 14806,
+   "unrolling_charge": 182021200,
+   "start": "plain",
+   "min_saving": 1,
+   "seconds": 30.5
+  },
+  "anchored_bytes": 178807
+ },
+ "proof_items": 283,
+ "proof_item_bytes": 90636,
+ "leaf_bytes": {
+  "verify1": 77513,
+  "verify2": 77594,
+  "verify4": 77756,
+  "verify8": 78084,
+  "verify16": 78773,
+  "verify32": 80179
+ },
+ "settle_op_shared_bytes": 2107,
+ "V": {
+  "label": "V (verify2): the aggregation receipt certifies both settlements",
+  "txid": "0e397c1513c38b105dc2d1f507fedf81c80775ad39b659f7ce9d59610e322439",
+  "weight": 169913,
+  "vsize": 42479,
+  "varops": 1126191502,
+  "varops_budget": 1698630000,
+  "consensus_error": null,
+  "accepted": true,
+  "reject": null,
+  "network": "regtest",
+  "height": 116
+ },
+ "S_A": {
+  "label": "S_A settle_op_shared: its certificate instead of a proof",
+  "txid": "ffd6aab8cff7844f0c42a40d4ea6ab3ea6cd92146f6542f5fcf733a91b80c30b",
+  "weight": 6170,
+  "vsize": 1543,
+  "varops": 15618674,
+  "varops_budget": 57400000,
+  "consensus_error": null,
+  "accepted": true,
+  "reject": null,
+  "network": "regtest",
+  "da_bytes": 112,
+  "height": 117
+ },
+ "S_B": {
+  "label": "S_B settle_op_shared: its certificate instead of a proof",
+  "txid": "ab33e2532f25f5a1ef0f43770c04ed5ddb0eb2f364d9bbfbe486a2b399adc5e5",
+  "weight": 5344,
+  "vsize": 1336,
+  "varops": 12798111,
+  "varops_budget": 49640000,
+  "consensus_error": null,
+  "accepted": true,
+  "reject": null,
+  "network": "regtest",
+  "da_bytes": 38,
+  "height": 118
+ },
+ "da_replay_roots_match": true,
+ "comparison": {
+  "S1_own_verifier_weight": 173615,
+  "V_plus_both_settlements_weight": 181427,
+  "per_settlement_weight_shared": 90713.5
+ },
+ "transactions": [
+  {
+   "label": "genesis of bridge A (real verifier; shared leaves)",
+   "txid": "fcf2e7e43d1622f6dcbf7c90b13c00bb176173b68234ac96aeada2bd2742c43b",
+   "weight": 812,
+   "vsize": 203,
+   "varops": 0,
+   "varops_budget": 0,
+   "consensus_error": null,
+   "accepted": true,
+   "reject": null,
+   "network": "regtest",
+   "height": 112
+  },
+  {
+   "label": "genesis of bridge B (real verifier; shared leaves)",
+   "txid": "0ea67a9f60741edc743014caa352978c4e18b61001f0b39850404bb87d1b7c2b",
+   "weight": 812,
+   "vsize": 203,
+   "varops": 0,
+   "varops_budget": 0,
+   "consensus_error": null,
+   "accepted": true,
+   "reject": null,
+   "network": "regtest",
+   "height": 113
+  },
+  {
+   "label": "deposit alice 200k to bridge A",
+   "txid": "5e557e4ebb2eca9b42253cd290f48121500ec938b38521eb5a6bf181ecf58adc",
+   "weight": 616,
+   "vsize": 154,
+   "varops": 0,
+   "varops_budget": 0,
+   "consensus_error": null,
+   "accepted": true,
+   "reject": null,
+   "network": "regtest"
+  },
+  {
+   "label": "deposit bob 150k to bridge A",
+   "txid": "bb4b89f89cd655ee8a336223bc5da9914c7193cf501fde4b2125a34319a620d6",
+   "weight": 616,
+   "vsize": 154,
+   "varops": 0,
+   "varops_budget": 0,
+   "consensus_error": null,
+   "accepted": true,
+   "reject": null,
+   "network": "regtest"
+  },
+  {
+   "label": "deposit carol 120k to bridge B",
+   "txid": "a05e51bc049e0908bbadf2913b25b5a875a1db5436ce6698d9388b920d46238b",
+   "weight": 616,
+   "vsize": 154,
+   "varops": 0,
+   "varops_budget": 0,
+   "consensus_error": null,
+   "accepted": true,
+   "reject": null,
+   "network": "regtest"
+  },
+  {
+   "label": "G_v: the prover's VSPK (VERIFY_ROOT fixed before any proof exists)",
+   "txid": "f4c3adc42c138a6f2f5486f0d269222caf18c3194cceeea5e417cdbc3ffa6ef1",
+   "weight": 616,
+   "vsize": 154,
+   "varops": 0,
+   "varops_budget": 0,
+   "consensus_error": null,
+   "accepted": true,
+   "reject": null,
+   "network": "regtest",
+   "height": 115
+  },
+  {
+   "label": "NEG V with the two claims swapped",
+   "txid": "d003498ea47601b4657a5fb95d13c814a2cf0347985764a7b48ccc83ba8c2de4",
+   "weight": 169913,
+   "vsize": 42479,
+   "varops": null,
+   "varops_budget": 1698630000,
+   "consensus_error": "VERIFY",
+   "accepted": false,
+   "reject": "mempool-script-verify-flag-failed (Script failed an OP_VERIFY operation)",
+   "network": "regtest"
+  },
+  {
+   "label": "NEG V with one claim altered",
+   "txid": "d49d38da683dedb44fa706c087fa2f38d1808965650088a159482fb98a0c1317",
+   "weight": 169913,
+   "vsize": 42479,
+   "varops": null,
+   "varops_budget": 1698630000,
+   "consensus_error": "VERIFY",
+   "accepted": false,
+   "reject": "mempool-script-verify-flag-failed (Script failed an OP_VERIFY operation)",
+   "network": "regtest"
+  },
+  {
+   "label": "V (verify2): the aggregation receipt certifies both settlements",
+   "txid": "0e397c1513c38b105dc2d1f507fedf81c80775ad39b659f7ce9d59610e322439",
+   "weight": 169913,
+   "vsize": 42479,
+   "varops": 1126191502,
+   "varops_budget": 1698630000,
+   "consensus_error": null,
+   "accepted": true,
+   "reject": null,
+   "network": "regtest",
+   "height": 116
+  },
+  {
+   "label": "NEG S_A with bridge B's certificate",
+   "txid": "8770441f9d091ffd5ee829f2441f7a4def654fd8d0ca3daab2b4137ba04c3b2b",
+   "weight": 6170,
+   "vsize": 1543,
+   "varops": null,
+   "varops_budget": 57400000,
+   "consensus_error": "EQUALVERIFY",
+   "accepted": false,
+   "reject": "mempool-script-verify-flag-failed (Script failed an OP_EQUALVERIFY operation)",
+   "network": "regtest"
+  },
+  {
+   "label": "S_A settle_op_shared: its certificate instead of a proof",
+   "txid": "ffd6aab8cff7844f0c42a40d4ea6ab3ea6cd92146f6542f5fcf733a91b80c30b",
+   "weight": 6170,
+   "vsize": 1543,
+   "varops": 15618674,
+   "varops_budget": 57400000,
+   "consensus_error": null,
+   "accepted": true,
+   "reject": null,
+   "network": "regtest",
+   "da_bytes": 112,
+   "height": 117
+  },
+  {
+   "label": "S_B settle_op_shared: its certificate instead of a proof",
+   "txid": "ab33e2532f25f5a1ef0f43770c04ed5ddb0eb2f364d9bbfbe486a2b399adc5e5",
+   "weight": 5344,
+   "vsize": 1336,
+   "varops": 12798111,
+   "varops_budget": 49640000,
+   "consensus_error": null,
+   "accepted": true,
+   "reject": null,
+   "network": "regtest",
+   "da_bytes": 38,
+   "height": 118
+  }
+ ]
+}
