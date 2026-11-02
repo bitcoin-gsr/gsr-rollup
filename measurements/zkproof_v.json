@@ -1,132 +1,132 @@
 {
- "image_id": "2f5b61b0269834a44b0af0962afc65a47f941c96cdc6fb0dab53ccceb9076886",
+ "image_id": "39e4ff42f8a5a72c14003a7a983eab5317da97e9a2470f28af3e5f39d5e00df5",
  "verifier_real": {
-  "bytes": 77140,
-  "uncompressed_bytes": 160837,
+  "bytes": 77303,
+  "uncompressed_bytes": 161847,
   "anchor": {
-   "input_bytes": 160837,
-   "output_bytes": 177795,
-   "rewritten": 8479,
+   "input_bytes": 161847,
+   "output_bytes": 178807,
+   "rewritten": 8480,
    "kept": 0,
-   "witness_items": 763,
+   "witness_items": 284,
    "min_depth": 320,
-   "compressed_bytes": 77140,
+   "compressed_bytes": 77303,
    "tried": {
-    "none": 91477,
-    "512": 77836,
-    "384": 77658,
-    "320": 77140,
-    "288": 77292,
-    "256": 77496,
-    "224": 77629,
-    "192": 78719
+    "none": 91589,
+    "512": 78009,
+    "384": 77795,
+    "320": 77303,
+    "288": 77453,
+    "256": 77676,
+    "224": 77800,
+    "192": 78909
    },
-   "seconds": 163.9
+   "seconds": 168.6
   },
   "compress": {
-   "input_bytes": 177795,
-   "output_bytes": 77140,
-   "declarations": 678,
-   "decl_len": 14777,
-   "unrolling_charge": 286177912,
+   "input_bytes": 178807,
+   "output_bytes": 77303,
+   "declarations": 663,
+   "decl_len": 14806,
+   "unrolling_charge": 182021200,
    "start": "plain",
-   "min_saving": 0,
-   "seconds": 41.3
+   "min_saving": 1,
+   "seconds": 32.8
   },
-  "anchored_bytes": 177795
+  "anchored_bytes": 178807
  },
  "verifier_twin": {
-  "bytes": 77175,
-  "uncompressed_bytes": 160872,
+  "bytes": 77338,
+  "uncompressed_bytes": 161882,
   "anchor": {
-   "input_bytes": 160872,
-   "output_bytes": 177830,
-   "rewritten": 8479,
+   "input_bytes": 161882,
+   "output_bytes": 178842,
+   "rewritten": 8480,
    "kept": 0,
-   "witness_items": 763,
+   "witness_items": 284,
    "min_depth": 320,
-   "compressed_bytes": 77175,
+   "compressed_bytes": 77338,
    "tried": {
-    "none": 91512,
-    "512": 77871,
-    "384": 77693,
-    "320": 77175,
-    "288": 77327,
-    "256": 77531,
-    "224": 77664,
-    "192": 78754
+    "none": 91624,
+    "512": 78044,
+    "384": 77830,
+    "320": 77338,
+    "288": 77488,
+    "256": 77711,
+    "224": 77835,
+    "192": 78944
    },
-   "seconds": 301.1
+   "seconds": 112.4
   },
   "compress": {
-   "input_bytes": 177830,
-   "output_bytes": 77175,
-   "declarations": 678,
-   "decl_len": 14777,
-   "unrolling_charge": 286178136,
+   "input_bytes": 178842,
+   "output_bytes": 77338,
+   "declarations": 663,
+   "decl_len": 14806,
+   "unrolling_charge": 182021424,
    "start": "plain",
-   "min_saving": 0,
-   "seconds": 57.3
+   "min_saving": 1,
+   "seconds": 29.5
   },
-  "anchored_bytes": 177830
+  "anchored_bytes": 178842
  },
- "proof_items": 762,
- "proof_item_bytes": 227724,
+ "proof_items": 283,
+ "proof_item_bytes": 90636,
  "standin_settle": {
-  "leaf_bytes": 1741,
-  "weight": 3370,
-  "vsize": 843,
+  "leaf_bytes": 1675,
+  "weight": 3161,
+  "vsize": 791,
   "gsrnet_vector_runner": {
-   "budget": 30900000,
-   "varops": 6693085
+   "budget": 28810000,
+   "varops": 6381243
   }
  },
  "real_settle": {
-  "leaf_bytes": 79001,
-  "weight": 309975,
-  "vsize": 77494,
+  "leaf_bytes": 79098,
+  "weight": 171784,
+  "vsize": 42946,
   "gsrnet_vector_runner": {
-   "budget": 3096950000,
+   "budget": 1715040000,
    "error": "VERIFY"
   },
   "gsr_meter": {
    "ok": false,
    "error": "Script failed an OP_VERIFY operation",
-   "transaction_weight": 309975,
-   "budget": 3096950000,
-   "varops": 288548792,
-   "main_pc": 19498,
-   "pc": 16617,
+   "transaction_weight": 171784,
+   "budget": 1715040000,
+   "varops": 184272960,
+   "main_pc": 19459,
+   "pc": 16065,
    "sha256_calls": 18,
-   "macro_references": 135226,
-   "unrolled_bytes": 3391656,
-   "peak_entries": 900,
-   "peak_payload_bytes": 306102,
+   "macro_references": 94352,
+   "unrolled_bytes": 2300080,
+   "peak_entries": 421,
+   "peak_payload_bytes": 169014,
    "final_stack_exact_true": false,
    "immediate_success": false
   }
  },
  "twin_settle": {
-  "leaf_bytes": 79036,
-  "weight": 310010,
-  "vsize": 77503,
+  "leaf_bytes": 79133,
+  "weight": 171819,
+  "vsize": 42955,
   "gsrnet_vector_runner": {
-   "budget": 3097300000,
-   "varops": 1857346974
+   "budget": 1715390000,
+   "varops": 1128796887
   },
   "gsr_meter": {
    "ok": true,
    "error": "No error",
-   "transaction_weight": 310010,
-   "budget": 3097300000,
-   "varops": 1857346974,
-   "main_pc": 79035,
-   "pc": 3391690,
-   "sha256_calls": 4727,
-   "macro_references": 135226,
-   "unrolled_bytes": 3391691,
-   "peak_entries": 2652,
-   "peak_payload_bytes": 333527,
+   "transaction_weight": 171819,
+   "budget": 1715390000,
+   "varops": 1128796887,
+   "main_pc": 79132,
+   "pc": 2300114,
+   "sha256_calls": 2157,
+   "macro_references": 94352,
+   "unrolled_bytes": 2300115,
+   "peak_entries": 2173,
+   "peak_payload_bytes": 196485,
    "final_stack_exact_true": true,
    "immediate_success": false
   }

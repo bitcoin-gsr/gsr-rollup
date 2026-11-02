@@ -10,13 +10,16 @@ has two phases around one proving step:
       both deposits, alice -> carol 50k, bob withdraws 30k; runs ledger and the guest in the executor (journals must
       match); writes DIR/input.bin and DIR/state.pkl; stops the node.
 
-  /usr/bin/time -l rollup/zkproof/target/release/bridge-host prove DIR/input.bin DIR/receipt 2> DIR/prove-time.txt
+  /usr/bin/time -l rollup/zkproof/target/release/bridge-host prove DIR/input.bin DIR/receipt rollup/zkproof/fri-params.json \
+      2> DIR/prove-time.txt
+  rollup/zkproof/target/release/bridge-host prove DIR/input.bin DIR/receipt-stock     (stock parameters, for a check)
 
   python3 rollup/zkproof/regtest_one_batch.py finish [DIR]
       restarts the node; checks the receipt (image ID, journal = pi, padded suite, and that the verifier generated
-      from it equals the one in the settle leaves); two altered settlements rejected (the receipt for another
-      transition, a receipt made under the old control root 5edc9538); S1 with the receipt (operator; pays bob;
-      standard policy, mined); users rebuild the tree from chain data (DA). -> measurements/zkproof_regtest.json
+      from it equals the one in the settle leaves); altered settlements rejected: the receipt for another
+      transition, the same batch's stock-parameter receipt, the proof-of-work nonce + 1, a receipt made under the old
+      control root 5edc9538; S1 with the receipt (operator; pays bob; standard policy, mined); users rebuild the tree
+      from chain data (DA). -> measurements/zkproof_regtest.json
 
 Then the operator is gone, and the two settle leaves anyone may use each run with a real proof of their own:
 
@@ -24,8 +27,10 @@ Then the operator is gone, and the two settle leaves anyone may use each run wit
       a watcher rebuilds the tree from what the node serves; carol and alice post forced requests for their whole
       balances (mined); both batches run in the executor; writes DIR/exit-forced.bin and DIR/exit-any.bin.
 
-  /usr/bin/time -l rollup/zkproof/target/release/bridge-host prove DIR/exit-forced.bin DIR/receipt-forced 2> DIR/prove-time-forced.txt
-  /usr/bin/time -l rollup/zkproof/target/release/bridge-host prove DIR/exit-any.bin DIR/receipt-any 2> DIR/prove-time-any.txt
+  /usr/bin/time -l rollup/zkproof/target/release/bridge-host prove DIR/exit-forced.bin DIR/receipt-forced \
+      rollup/zkproof/fri-params.json 2> DIR/prove-time-forced.txt
+  /usr/bin/time -l rollup/zkproof/target/release/bridge-host prove DIR/exit-any.bin DIR/receipt-any \
+      rollup/zkproof/fri-params.json 2> DIR/prove-time-any.txt
 
   python3 rollup/zkproof/regtest_one_batch.py exit-finish [DIR]
       settle_forced before the request is K blocks old is refused; then S2, settle_forced by the watcher, pays carol;
@@ -36,6 +41,7 @@ DIR defaults to rollup/zkproof/build/regtest-real. Node ports 28843/28844.
 """
 import dataclasses
 import json
+import os
 import pickle
 import re
 import subprocess
@@ -155,7 +161,8 @@ def prepare(d):
         (d / "state.pkl").write_bytes(pickle.dumps(state))
         print(json.dumps({"image_id": img.hex(), "pi": pi.hex(), "cycles_user": ex["cycles_user"],
                           "segments": ex["segments"], "input": str(d / "input.bin")}))
-        print(f"\nnext:  {HOST} prove {d / 'input.bin'} {d / 'receipt'}\nthen:  python3 {__file__} finish {d}")
+        print(f"\nnext:  {HOST} prove {d / 'input.bin'} {d / 'receipt'} {HERE / 'fri-params.json'}"
+              f"\n       {HOST} prove {d / 'input.bin'} {d / 'receipt-stock'}\nthen:  python3 {__file__} finish {d}")
     finally:
         rt.stop()
 
@@ -170,6 +177,14 @@ def prove_time(path):
     peak = re.search(r"(\d+)\s+peak memory footprint", t)
     return {"wall_seconds": real, "user_cpu_seconds": user, "peak_memory_bytes": int(peak.group(1)) if peak else None,
             "machine": "Apple M4 Pro, CPU only (RISC0_SKIP_METAL)"}
+
+
+def stock_items(rdir):
+    """The witness items of a stock-parameter receipt (built in a stock-configured process)."""
+    env = {**os.environ, "GSR_FRI_PARAMS": ""}
+    out = subprocess.run([sys.executable, str(HERE / "stock_witness.py"), str(rdir)], capture_output=True, text=True,
+                         check=True, env=env).stdout
+    return [bytes.fromhex(x) for x in json.loads(out)]
 
 
 def finish(d):
@@ -188,10 +203,22 @@ def finish(d):
         other = dataclasses.replace(tr1, beneficiary=sha(b"another beneficiary"))
         Sx, Sxs, _ = bridge.settle_tx(other, [du1, du2], [], ws["sponsor"], height=net.height(), proof=items)
         net.send("NEG S1 with the receipt of another transition", Sx, Sxs, expect_ok=False, give_back=ws["sponsor"])
-        if verifier_leaf.OLD.exists():
-            r_old, seal_old, _, _ = verifier_leaf.old_receipt()
-            items_old = verifier_leaf.g.build_witness(verifier_leaf.verifier(verifier_leaf.BridgeStatement(r_old))[0], r_old, seal_old)
-            Sz, Szs, _ = bridge.settle_tx(tr1, [du1, du2], [], ws["sponsor"], height=net.height(), proof=items_old)
+        # the final proof's parameters: the same batch's stock-parameter receipt, and its own receipt with the proof-of-work nonce + 1
+        if (d / "receipt-stock").exists():
+            Ss_, Sss_, _ = bridge.settle_tx(tr1, [du1, du2], [], ws["sponsor"], height=net.height(),
+                                            proof=stock_items(d / "receipt-stock"))
+            net.send("NEG S1 with the same batch's stock-parameter receipt", Ss_, Sss_, expect_ok=False,
+                     give_back=ws["sponsor"])
+        k = verifier_leaf.g.SETUP_ITEMS
+        at = len(items) - 1 - k.index("pow_nonce")            # setup items sit reversed above the query items
+        gen = verifier_leaf.verifier(verifier_leaf.BridgeStatement(json.loads((d / "receipt/receipt.json").read_text())))[0]
+        assert items[at] == verifier_leaf.g.wit.split_seal((d / "receipt/seal.bin").read_bytes(), gen.layout)["pow_nonce"]
+        bad = items[:at] + [(int.from_bytes(items[at], "little") + 1).to_bytes(4, "little")] + items[at + 1:]
+        Sn, Sns, _ = bridge.settle_tx(tr1, [du1, du2], [], ws["sponsor"], height=net.height(), proof=bad)
+        net.send("NEG S1 with the proof-of-work nonce + 1", Sn, Sns, expect_ok=False, give_back=ws["sponsor"])
+        if verifier_leaf.OLD.exists():                         # a stock-parameter receipt under the old root
+            Sz, Szs, _ = bridge.settle_tx(tr1, [du1, du2], [], ws["sponsor"], height=net.height(),
+                                          proof=stock_items(verifier_leaf.OLD))
             net.send("NEG S1 with a receipt made under the old control root 5edc9538", Sz, Szs, expect_ok=False,
                      give_back=ws["sponsor"])
         S1, S1s, adv1 = bridge.settle_tx(tr1, [du1, du2], [], ws["sponsor"], height=net.height(), mode="op", side=t1,
@@ -249,7 +276,7 @@ def exit_prepare(d):
         st |= {"forced": (t2, tr2, rc), "any": (t3, tr3, ra), "log": live_runs.LOG}
         (d / "exit.pkl").write_bytes(pickle.dumps(st))
         print(json.dumps({"cycles_user": [e["cycles_user"] for e in ex], "segments": [e["segments"] for e in ex]}))
-        print(f"\nnext:  prove {d / 'exit-forced.bin'} and {d / 'exit-any.bin'}\nthen:  python3 {__file__} exit-finish {d}")
+        print(f"\nnext:  prove {d / 'exit-forced.bin'} and {d / 'exit-any.bin'} with {HERE / 'fri-params.json'}\nthen:  python3 {__file__} exit-finish {d}")
     finally:
         rt.stop()
 

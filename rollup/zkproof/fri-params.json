@@ -1,0 +1,1 @@
+{"hashfn": "sha-256-padded-t26", "queries": 18, "log_inv_rate": 4, "fri_fold_po2": 4, "fri_min_degree": 256, "pow_bits": 28, "cap_log": 5}

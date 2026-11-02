@@ -322,19 +322,19 @@
  },
  "consensus_limit": {
   "block_sized_settlement": {
-   "da_bytes": 3680216,
-   "standin_weight": 3683380,
-   "standin_varops": 153588923,
-   "standin_budget": 36831000000,
-   "weight_with_real_verifier": 3989985
+   "da_bytes": 3818216,
+   "standin_weight": 3821380,
+   "standin_varops": 159108283,
+   "standin_budget": 38211000000,
+   "weight_with_real_verifier": 3990003
   },
-  "room_WU": 3680216,
-  "transfers_per_block_between_existing_accounts": 329178,
-  "transfers_per_second": 549,
-  "transfers_per_block_to_a_new_account": 85447,
-  "WU_per_transfer": 12.2,
-  "vs_base_layer_payments_per_block": 50.7,
-  "m4_pros_metal_to_prove_it_every_block": 672,
+  "room_WU": 3818216,
+  "transfers_per_block_between_existing_accounts": 341522,
+  "transfers_per_second": 569,
+  "transfers_per_block_to_a_new_account": 88651,
+  "WU_per_transfer": 11.7,
+  "vs_base_layer_payments_per_block": 52.6,
+  "m4_pros_metal_to_prove_it_every_block": 697,
   "note": "derived from the measured bytes per record at 1M accounts; a block's worth of changes is denser, so index gaps shrink and this is a lower bound on the DA side"
  }
 }

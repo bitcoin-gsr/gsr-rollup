@@ -17,10 +17,16 @@ Leaf layout (gsr-net, Tapleaf 0xc2; covenants.build_settle): macro declarations 
 settlement checks up to pi ‖ jd alone above the proof items ‖ verifier main, which leaves 01.
 
 `real_verifier(image_id)` gives the compressed verifier for a guest; after `covenants.use_side_system(REQ_LEN,
-vscript)`, `covenants.Instance` builds the settle leaves around it. Nothing here is specific to the rollup: any RISC Zero v3.0.6 guest that commits
-journal = pi, exits normally and uses no composition can use it. Needs gsr-stark-verifier (`risc0-succinct/tools`,
-imported read-only), the RISC Zero checkout (`projects/risc0-stock`) and gsr-tooling (`gsr anchor`, `gsr compress`).
+vscript)`, `covenants.Instance` builds the settle leaves around it. Nothing here is specific to the rollup: any RISC
+Zero v3.0.6 guest that commits journal = pi, exits normally and uses no composition can use it. Needs gsr-tooling
+(`gsr anchor`, `gsr compress`).
 Moved here from gsr-bridge's bridge/verifier.py on 2026-11-01 (gsr-bridge D-37).
+
+Branch scale: the final proof uses other FRI parameters and a 26-byte digest (`fri-params.json`: blowup
+2^4, 18 queries, 28-bit grinding, `sha-256-padded-t26`, Merkle cap 2^5), so the verifier is the parametrized
+generator (Ekrem's risc0-succinct/tools + patches/generator.patch, at `GSR_GENERATOR`) under `GSR_FRI_PARAMS`, and
+the prover is projects/risc0-param (RISC Zero + patches/risc0-param.patch). Set GSR_FRI_PARAMS to an empty string
+for stock parameters (then GSR_GENERATOR and the template must be stock ones too).
 """
 import hashlib
 import json
@@ -33,17 +39,19 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import paths  # noqa: E402,F401  (puts gsrlib and the bridge on sys.path)
-from gsrlib import ROOT, SV  # noqa: E402
-RISC0 = Path(os.environ.get("RISC0_STOCK", ROOT / "projects/risc0-stock"))  # RISC Zero v3.0.6 + risc0-v3.0.6.patch only
-R0T = SV / "risc0-succinct/tools"
+from gsrlib import ROOT  # noqa: E402
+RISC0 = Path(os.environ.get("RISC0_STOCK", ROOT / "projects/risc0-stock"))  # stock RISC Zero: the pinned inner root
+R0T = Path(os.environ.get("GSR_GENERATOR", ROOT / "projects/gsr-script-proofs/param/risc0-succinct/tools"))
+PARAMS = HERE / "fri-params.json"
+os.environ.setdefault("GSR_FRI_PARAMS", str(PARAMS))   # read by the generator's fri.py at import
 sys.path.insert(0, str(R0T))
 import generate as g  # noqa: E402
 import reference as ref  # noqa: E402
 from gsrlib import gsr_compress, sha  # noqa: E402
 
 CACHE = HERE / "build"             # gsr anchor/compress results, by the plain script's hash (ignored by git)
-TWIN = SV / "privacy-rollup/fixtures/full-joinsplit"
-TEMPLATE = TWIN / "receipt.json"   # a padded receipt under the stock control root a54dc85a…1f56
+TWIN = HERE / "fixtures/fri-params"  # a real receipt of this guest under those parameters (batch S1 of regtest_one_batch.py)
+TEMPLATE = TWIN / "receipt.json"   # its control ID, control root and suite; inner control root stock a54dc85a…1f56
 
 
 class BridgeStatement(g.Statement):

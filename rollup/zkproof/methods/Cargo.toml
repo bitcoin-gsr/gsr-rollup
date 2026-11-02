@@ -5,7 +5,7 @@ edition = "2021"
 license = "MIT"
 
 [build-dependencies]
-risc0-build = { path = "../../../../risc0-stock/risc0/build" }
+risc0-build = { path = "../../../../risc0-param/risc0/build" }
 
 [package.metadata.risc0]
 methods = ["guest"]

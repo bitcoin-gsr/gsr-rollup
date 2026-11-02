@@ -1,0 +1,19 @@
+{
+  "cycles_total": 524288,
+  "cycles_user": 368089,
+  "fri_params": {
+    "cap_log": 5,
+    "fri_fold_po2": 4,
+    "fri_min_degree": 256,
+    "log_inv_rate": 4,
+    "pow_bits": 28,
+    "queries": 18
+  },
+  "hashfn": "sha-256-padded-t26",
+  "identity_sha256_padded_seconds": 36.362663458,
+  "image_id": "39e4ff42f8a5a72c14003a7a983eab5317da97e9a2470f28af3e5f39d5e00df5",
+  "lift_join_seconds": 10.069028083,
+  "seal_words": 25076,
+  "segment_proving_seconds": 42.152321958,
+  "segments": 1
+}

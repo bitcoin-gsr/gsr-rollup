@@ -19,13 +19,14 @@ branch, which still equals `main`. `git diff main..scale` shows the whole differ
 | The guest takes only the touched part of the tree; requests name their account, 179 B (Q12, 3616e72) | An empty batch is 35,916 cycles at 1k, 16k or 100k accounts (`main`: 54,300 cycles per account in the tree) |
 | Diff-encoded DA (Q5, 025b7e8) | 5.59 WU per changed existing account, 36.96 per new one (`main`: 49) |
 | Batch signature check (9c95028), then two cycle passes (cd09afb, 36f6269) | 31,894 cycles per transfer in a batch of 1,024 (`main`: 379,276) |
+| The final proof with 18 queries at inverse rate 16 (blowup 2⁴), 28-bit grinding and 26-byte digests ([rollup/zkproof/](rollup/zkproof/README.md#fri-parameters-of-the-final-proof-branch-scale)) | The verifier adds 168,623 WU to a settlement (`main`: 306,605); a real S1 weighs 173,571 WU (311,605) and was mined on regtest; conjectured soundness 100 bits by the query formula, as stock |
 
-At the consensus limit, one settlement filling a 4 MWU block carries 329,178 transfers between existing accounts
-(12.2 WU each, derived from the measured DA sizes; the block-sized settlement itself passes gsr consensus with the
-stand-in, 3,683,380 WU + 306,605 for the verifier). The guest's image ID is `39e4ff42…`, the same as the
-monolith's final guest, and `difftest.py` passes 51/51. Not redone here: real proofs (the zkproof results are
-`main`'s). Still to port, as bridge changes on gsr-bridge `scale`: the verifier shared by several settlements
-(Q13, Q14) and 256 deposits and requests per settlement (Q9).
+At the consensus limit, one settlement filling a 4 MWU block carries 341,522 transfers between existing accounts
+(11.7 WU each, derived from the measured DA sizes; the block-sized settlement itself passes gsr consensus with the
+stand-in, 3,821,380 WU + 168,623 for the verifier). Under the 400 kWU policy limit a settlement has 228,215 WU of
+room (`main`: 90,215). The guest's image ID is `39e4ff42…`, the same as the monolith's final guest, and
+`difftest.py` passes 51/51. Still to port, as bridge changes on gsr-bridge `scale`: the verifier shared by several
+settlements (Q13, Q14) and 256 deposits and requests per settlement (Q9).
 
 ## The rollup's side of the interface
 

@@ -11,9 +11,12 @@ settlement checks up to pi ‖ jd alone above the proof items ‖ verifier main,
   python3 rollup/zkproof/verifier_leaf.py old-root    the first run's receipt (inner root 5edc9538) against the old
                                                  verifier, the same verifier with the stock root, and the current one,
                                                  each alone in a leaf -> measurements/zkproof_old_root_check.json
+                                                 (stock verifiers: run with GSR_FRI_PARAMS= on branch scale; there
+                                                 regtest_one_batch.py also refuses that receipt in a settlement)
 
-The twin is the same generator with the constants of privacy-rollup's committed apply_batch receipt and that
-receipt's journal digest pushed in place of jd (jd is computed, then dropped). It executes the complete
+The twin is the same generator with the constants of a real receipt (branch scale: this guest's receipt under the final proof's parameters in
+fixtures/fri-params, batch S1 of regtest_one_batch.py) and that receipt's journal digest pushed in place of jd (jd is
+computed, then dropped). It executes the complete
 settlement (lineage, values, payouts, verifier) on a real seal, so it measures varops; the real leaf differs
 only in 32-byte constants and the missing push/drop.
 """
