@@ -15,7 +15,7 @@ This folder holds the side system's state-transition program in Rust (`core/`), 
 - Every regtest run proves its batches for real.
 - The guest's image ID does not depend on where the folders sit (see "Reproducible image ID").
 
-## Results (branch `scale`, with the final proof's FRI parameters; measured 2026-11-02, Apple M4 Pro, CPU only; `main`'s values in parentheses)
+## Results (branch `scale`, with the final proof's FRI parameters; measured 2026-11-02 and again 2026-11-03 on the rebased bridge, Apple M4 Pro, CPU only; `main`'s values in parentheses)
 
 The guest is the ported one (image `39e4ff42…`, the same as gsr-bridge `scale-monolith`'s final guest) and the
 final proof uses the FRI parameters below.
@@ -24,18 +24,18 @@ final proof uses the FRI parameters below.
 
 | | Result |
 |---|---|
-| Settlement of an empty batch, real leaf | **171,784 WU** (309,784); settle leaf 79,098 B, of which the verifier is 77,303 B (77,140); proof 283 items, 90,636 B (762, 227,724 B) |
-| The same with the twin leaf, on this guest's seal under those parameters (`fixtures/fri-params/`) | 171,819 WU. Consensus pass: 1,128,796,887 of 1,715,390,000 varops (65.8%); unrolled script 2,300,115 B (58% of 4 MB) |
-| The same with the stand-in | 3,161 WU, so the verifier adds **168,623 WU** (306,605) |
+| Settlement of an empty batch, real leaf | **171,828 WU** (309,764); settle leaf 79,154 B, of which the verifier is 77,303 B (77,140); proof 283 items, 90,636 B (762, 227,724 B) |
+| The same with the twin leaf, on this guest's seal under those parameters (`fixtures/fri-params/`) | 171,863 WU. Consensus pass: 1,128,781,515 of 1,715,830,000 varops (65.8%); unrolled script 2,300,171 B (58% of 4 MB) |
+| The same with the stand-in | 3,205 WU, so the verifier adds **168,623 WU** (306,605). The shared leaves (below) add 64 WU to every settlement: a deeper control block and `CERT_ROOT` in the config |
 
-**One batch with a real receipt, verifier in the settlement** (`regtest_one_batch.py`, 2026-11-02 →
+**One batch with a real receipt, verifier in the settlement** (`regtest_one_batch.py`, 2026-11-03 →
 `measurements/zkproof_regtest.json`)
 
 | | Result |
 |---|---|
-| Proof | 368,089 cycles, 1 segment, **88.6 s** wall: segment 42.2 s, lift/join 10.1 s, the final proof 36.4 s (with its 28-bit grinding search). Peak memory 4.9 GB. Verified natively under the final proof's parameters; fails under stock parameters (the host checks both). |
-| Receipt | Claim `d888848a…a6bb`, suite `sha-256-padded-t26`. Inner control root `a54dc85a…1f56`, as predicted: the leaf regenerated from the receipt equals the one committed at genesis. |
-| S1 (operator; 2 deposits, 1 transfer, 1 withdrawal paying bob 30k) | **173,571 WU** (311,605). 1,134,461,478 of 1,731,910,000 varops (65.5%). Mined at height 114 under standard policy. |
+| Proof | 365,943 cycles, 1 segment, **161.2 s** wall at 10 threads: segment 41.7 s, lift/join 10.0 s, the final proof 109.4 s (with its 28-bit grinding search, whose time varies from run to run: 26.7 s in the previous run). Peak memory 4.9 GB. Verified natively under the final proof's parameters; fails under stock parameters (the host checks both). |
+| Receipt | Claim `1d659f27…0151`, suite `sha-256-padded-t26`. Inner control root `a54dc85a…1f56`, as predicted: the leaf regenerated from the receipt equals the one committed at genesis. |
+| S1 (operator; 2 deposits, 1 transfer, 1 withdrawal paying bob 30k) | **173,615 WU** (311,584). 1,134,455,736 of 1,732,350,000 varops (65.5%). Mined at height 114 under standard policy. |
 | Altered S1 | **All four rejected**, by mempool and consensus (`OP_VERIFY`): the receipt of another transition (only the beneficiary differs); the same batch's stock-parameter receipt; this receipt with the proof-of-work nonce + 1; a receipt made under the old root `5edc9538…5b01`. |
 | DA | The tree rebuilt from the genesis OP_RETURN and S1's DA blob has S1's root. |
 
@@ -52,6 +52,26 @@ final proof uses the FRI parameters below.
 
 The watcher rebuilds the tree from what the node serves: genesis's OP_RETURN and the DA item in each settlement's witness. After S3 the same replay gives S3's root.
 
+**The shared verifier transaction V with real proofs** (`regtest_shared.py`, 2026-11-03 →
+`measurements/zkproof_shared.json`; gsr-bridge SPEC §5.1)
+
+Two bridges, each with its own leaves and certificate root, settle one batch each without a verifier of their own: one aggregation receipt, checked
+once in V, certifies both claims `H(image_id ‖ pi)`, and each settlement spends its 330-sat certificate.
+
+| | Result |
+|---|---|
+| Proof | Bridge A's batch (368,995 cycles) and bridge B's (302,379) proven succinct in 52 s each; the aggregation guest (`aggregate.rs`, image `9862e642…`, the same as the monolith's; 18,337 cycles) with both receipts as assumptions in 36 s; its final proof in 47 s. **187 s** wall at 10 threads, peak memory 4.9 GB. Verified natively under the final proof's parameters. |
+| Receipt | Claim `52444cc7…8129`, journal `claim_A ‖ claim_B`. The verifier regenerated from it equals the one in V's leaves, which were fixed (with VERIFY_ROOT, so in both bridges' ids) before any proof existed. |
+| V (`verify2`: G_v in; two certificates and the change out) | **169,913 WU**. 1,126,191,502 of 1,698,630,000 varops (66.3%). Leaf 77,594 B, of which the verifier is 77,303 B; proof 283 items, 90,636 B. Mined at height 116 under standard policy. |
+| S_A, S_B (`settle_op_shared`) | **6,170 WU** for S_A (2 deposits, 1 transfer, 1 withdrawal: S1's batch above, which weighs 173,615 WU with its own verifier) and **5,344 WU** for S_B (1 deposit, 1 withdrawal). 15.6M and 12.8M varops. Mined at heights 117 and 118. |
+| Altered | **All three rejected**, by mempool and consensus: V with the two claims swapped and V with one claim altered (the verifier's claim check, `OP_VERIFY`); S_A with bridge B's certificate (`OP_EQUALVERIFY`). |
+| DA | Both trees rebuilt from chain data. |
+
+Per settlement this is (169,913 + 6,170 + 5,344) / 2 = 90,714 WU at two claims per V. With 32 claims V grows by
+9,697 WU to 179,610 and each settlement by 1,290 WU (V's 30 more outputs, which its witness carries), so S1's batch
+costs 7,460 + 179,610 / 32 = **13,073 WU** instead of 173,615 (derived from the measured weights and the stand-in's
+exact per-claim sizes). A 4 MWU block then holds about 300 such settlements instead of 23.
+
 Earlier runs, with the verifier in a separate transaction V and the freezes (before D-3 and D-34), are at tag
 `research-record`: the code they ran and their measurements.
 
@@ -60,7 +80,7 @@ Earlier runs, with the verifier in a separate transaction V and the freezes (bef
 | | Result |
 |---|---|
 | Differential test (`difftest.py`, native run vs guest executor) | **51/51 pass** (`main`: 28/28): valid batches with journals equal to the native pi, invalid batches both reject, and inputs only a dishonest prover could give (bad witnesses, wrong lift_x hints), which the guest rejects. |
-| Guest cycles | 368,089 for the lifecycle batch S1 (672,293); 31,894 per transfer in a batch of 1,024 (`measurements/compact_rollup.json`). |
+| Guest cycles | 365,161 for the lifecycle batch S1 (672,293); 31,894 per transfer in a batch of 1,024 (`measurements/compact_rollup.json`). |
 | Image ID | `39e4ff42f8a5a72c14003a7a983eab5317da97e9a2470f28af3e5f39d5e00df5` (`main`: `2f5b61b0…`). |
 | Old root (`verifier_leaf.py old-root` → `measurements/zkproof_old_root_check.json`, branch `main`'s run with the stock verifiers) | The first run's receipt (2026-10-20, root `5edc9538`, kept in `fixtures/receipt-5edc9538/`), each verifier alone in a leaf: it passes the old verifier (control: 1,851,205,189 varops) and fails both the same verifier with only the root changed and the current one, at the output-globals check early in the verifier (`OP_VERIFY`). |
 
@@ -129,9 +149,9 @@ Still assumed: the same toolchain (`rust-toolchain.toml`, the RISC Zero toolchai
 |---|---|
 | `core/src/lib.rs` | The program (`run_program`): account sum tree, transfers, withdrawals, requests, deposits, payouts (`wd_hash`), DA blob, T_rest, th, pi; input parser. |
 | `core/examples/ledger.rs` | Native run: prints T_rest, th, pi, the DA blob and the request results. `ledger.py::run_program` calls it (and builds it on first use). |
-| `methods/guest` | The guest: `journal(input)` (= pi of one batch) → `commit_slice`. |
+| `methods/guest` | The guest: `journal(input)` (= pi of one batch) → `commit_slice`. `src/bin/aggregate.rs`: the shared verifier's aggregation guest (gsr-bridge SPEC §5.1): `env::verify` per record `image_id ‖ pi`, journal `h_1 ‖ … ‖ h_m`. |
 | `methods/build.rs`, `remap-rustc.sh`, `guest/vendor/` | Reproducible image ID (above). |
-| `host/src/main.rs` | `bridge-host id \| exec <input> \| prove <input> <out> [params.json]`. `prove` runs segments → lift/join → `identity_sha256_padded` (with `params.json`: `identity_sha256_padded_with` under those parameters), verifies natively, and writes `receipt.json`, `seal.bin`, `journal.bin` and `stats.json`. Built on `projects/risc0-param`. |
+| `host/src/main.rs` | `bridge-host id \| exec <input> \| prove <input> <out> [params.json] \| agg-id \| agg-exec <claims> \| agg-prove <out> <params.json\|stock> <input>...`. `prove` runs segments → lift/join → `identity_sha256_padded` (with `params.json`: `identity_sha256_padded_with` under those parameters), verifies natively, and writes `receipt.json`, `seal.bin`, `journal.bin` and `stats.json`. `agg-prove` proves each settlement (succinct), then the aggregation with them as assumptions, and writes its padded receipt the same way. Built on `projects/risc0-param`. |
 | `fri-params.json`, `patches/` | The final proof's FRI parameters; the fork's and the generator's patches (above). |
 | `stock_witness.py` | Witness items of a stock-parameter receipt, in a stock-configured process (for `regtest_one_batch.py`'s rejection checks) |
 | `fixtures/fri-params/` | This guest's receipt under those parameters (batch S1); the template of the verifier's control constants and the twin's seal |
@@ -139,6 +159,7 @@ Still assumed: the same toolchain (`rust-toolchain.toml`, the RISC Zero toolchai
 | `verifier.py` | The RISC Zero verifier for the bridge's verifier slot (gsr-bridge INTERFACE.md), bound to `pi`: Ekrem's generator in covenant mode, then `gsr anchor` and `gsr compress`; `real_verifier(image_id)`. Not rollup-specific; moved here from gsr-bridge's `bridge/verifier.py` (gsr-bridge D-37) |
 | `verifier_leaf.py` | Measures the settlement with the real verifier (real and twin) and runs the old-root check |
 | `regtest_one_batch.py` | Regtest runs with real receipts: an operator's settlement, then `settle_forced` and `settle_any` by a watcher |
+| `regtest_shared.py` | Two-phase regtest run of the shared verifier: two bridges, one aggregation receipt in V, two settlements that spend certificates |
 | `fixtures/receipt-5edc9538/` | The first run's receipt (old inner root), which the verifier must reject |
 | `risc0-skip-metal.patch` | Applied to `projects/risc0-stock`: lets the build skip Metal kernels with `RISC0_SKIP_METAL=1` (CPU-only proving). It touches no recursion program. |
 
@@ -158,9 +179,12 @@ python3 regtest_one_batch.py exit-prepare   # operator gone: tree rebuilt from t
 /usr/bin/time -l target/release/bridge-host prove build/regtest-real/exit-forced.bin build/regtest-real/receipt-forced fri-params.json 2> build/regtest-real/prove-time-forced.txt
 /usr/bin/time -l target/release/bridge-host prove build/regtest-real/exit-any.bin build/regtest-real/receipt-any fri-params.json 2> build/regtest-real/prove-time-any.txt
 python3 regtest_one_batch.py exit-finish    # S2 settle_forced pays carol → S3 settle_any pays alice → DA replay
+python3 regtest_shared.py prepare      # two bridges with the shared leaves, their deposits, input_a.bin, input_b.bin, G_v
+/usr/bin/time -l target/release/bridge-host agg-prove build/regtest-shared/agg fri-params.json build/regtest-shared/input_a.bin build/regtest-shared/input_b.bin 2> build/regtest-shared/prove-time.txt
+python3 regtest_shared.py finish       # 3 altered transactions rejected → V → S_A, S_B with certificates → DA replay
 ```
 
-The regtest node is private (gsr-net binary, `-acceptnonstdtxn=0`), ports 28843/28844. `regtest_all_runs.py`, which replayed `live_runs.py`'s scenarios with a real proof per settlement (`measurements/zkproof_live_*.json`), was removed with the freezes it exercised (D-34; in git at tag `research-record`).
+The regtest node is private (gsr-net binary, `-acceptnonstdtxn=0`), ports 28843/28844 (`regtest_shared.py`: 28853/28854). `regtest_all_runs.py`, which replayed `live_runs.py`'s scenarios with a real proof per settlement (`measurements/zkproof_live_*.json`), was removed with the freezes it exercised (D-34; in git at tag `research-record`).
 
 **capnp.** The gsr and gsr-net `bitcoin-cli` and `test_bitcoin` builds link Homebrew's capnp 1.2.0, which Homebrew has replaced with 1.5.0. Neither uses IPC here, so the runs set `DYLD_LIBRARY_PATH` to `rollup/build/capnp-shim` (the top-level README makes it): 1.2.0-named symlinks to the 1.5.0 dylibs. The old-root control reproduces the 2026-10-20 varops exactly under the shim.
 

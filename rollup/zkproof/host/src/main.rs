@@ -1,4 +1,5 @@
-//! `bridge-host id | exec <input.bin> [hints.bin] | hints <input.bin> | prove <input.bin> <out-dir> [params.json]`
+//! `bridge-host id | exec <input.bin> [hints.bin] | hints <input.bin> | prove <input.bin> <out-dir> [params.json]
+//!  | agg-id | agg-exec <claims.bin> | agg-prove <out-dir> <params.json|stock> <input.bin>...`
 //!
 //! * `id`: the guest's image ID (the claim's `pre` digest, as the settle leaves embed it).
 //! * `exec`: runs the guest in the executor only (no proof) and prints one JSON line: the journal,
@@ -12,18 +13,25 @@
 //!   With `params.json` (branch scale: `fri-params.json`) only that last proof runs under those FRI
 //!   parameters and hash suite (`identity_sha256_padded_with`, risc0-param); segments, lift and join stay stock,
 //!   so the inner control root is unchanged. The receipt must then fail native verification under stock parameters.
+//! * `agg-id`, `agg-exec <claims.bin>`, `agg-prove <out-dir> <params.json|stock> <input.bin>...`: the shared verifier's
+//!   aggregation guest (`methods/guest/src/bin/aggregate.rs`, gsr-bridge SPEC §5.1). `agg-exec` runs it on records
+//!   program_id ‖ pi, each an unresolved assumption. `agg-prove` proves each settlement input (succinct, stock),
+//!   proves the aggregation with those receipts as assumptions (resolved into one succinct receipt) and writes its
+//!   padded receipt as `prove` does, under the given parameters.
 use std::{fs, path::Path, time::Instant};
 
 use anyhow::{bail, ensure, Context, Result};
-use bridge_methods::{BRIDGE_TRANSITION_ELF, BRIDGE_TRANSITION_ID};
+use bridge_methods::{AGGREGATE_ELF, AGGREGATE_ID, BRIDGE_TRANSITION_ELF, BRIDGE_TRANSITION_ID};
 use risc0_zkp::fri_params::{self, FriParams};
 use risc0_zkvm::{
-    get_prover_server, recursion, sha::Digestible, Assumption, ExecutorEnv, ExecutorImpl, InnerReceipt, MaybePruned, Output,
-    ProverOpts, Receipt, ReceiptClaim, SuccinctReceipt, SuccinctReceiptVerifierParameters, VerifierContext,
+    get_prover_server, recursion,
+    sha::{Digest, Digestible},
+    Assumption, AssumptionReceipt, ExecutorEnv, ExecutorImpl, InnerReceipt, MaybePruned, Output, ProverOpts, Receipt,
+    ReceiptClaim, SuccinctReceipt, SuccinctReceiptVerifierParameters, VerifierContext,
 };
 
 fn image_id() -> String {
-    hex::encode(risc0_zkvm::sha::Digest::from(BRIDGE_TRANSITION_ID))
+    hex::encode(Digest::from(BRIDGE_TRANSITION_ID))
 }
 
 fn env(input: &[u8], hints: &[u8]) -> Result<ExecutorEnv<'static>> {
@@ -69,9 +77,30 @@ fn receipt_json(
     }))
 }
 
+fn agg_env(claims: &[u8], assumptions: Vec<AssumptionReceipt>) -> Result<ExecutorEnv<'static>> {
+    let mut b = ExecutorEnv::builder();
+    b.write_frame(claims);
+    for a in assumptions {
+        b.add_assumption(a);
+    }
+    b.build()
+}
+
 fn exec(input: &[u8], hints: &[u8]) -> Result<serde_json::Value> {
+    run_exec(env(input, hints)?, BRIDGE_TRANSITION_ELF)
+}
+
+fn agg_exec(claims: &[u8]) -> Result<serde_json::Value> {
+    let assumptions = claims
+        .chunks_exact(64)
+        .map(|r| Ok(ReceiptClaim::ok(Digest::try_from(&r[..32])?, r[32..].to_vec()).into()))
+        .collect::<Result<Vec<_>>>()?;
+    run_exec(agg_env(claims, assumptions)?, AGGREGATE_ELF)
+}
+
+fn run_exec(env: ExecutorEnv<'static>, elf: &[u8]) -> Result<serde_json::Value> {
     let t = Instant::now();
-    Ok(match ExecutorImpl::from_elf(env(input, hints)?, BRIDGE_TRANSITION_ELF)?.run() {
+    Ok(match ExecutorImpl::from_elf(env, elf)?.run() {
         Ok(session) => serde_json::json!({
             "ok": true,
             "journal": hex::encode(&session.journal.as_ref().context("no journal")?.bytes),
@@ -100,12 +129,17 @@ fn read_params(path: &Path) -> Result<(String, FriParams)> {
     Ok((hashfn, p))
 }
 
-fn verify(receipt: &SuccinctReceipt<ReceiptClaim>, params: &SuccinctReceiptVerifierParameters, journal: &[u8]) -> Result<()> {
+fn verify(
+    receipt: &SuccinctReceipt<ReceiptClaim>,
+    params: &SuccinctReceiptVerifierParameters,
+    journal: &[u8],
+    image: Digest,
+) -> Result<()> {
     let vctx = VerifierContext::empty()
         .with_suites(VerifierContext::default_hash_suites())
         .with_succinct_verifier_parameters(params.clone());
     Receipt::new(InnerReceipt::Succinct(receipt.clone()), journal.to_vec())
-        .verify_with_context(&vctx, BRIDGE_TRANSITION_ID)
+        .verify_with_context(&vctx, image)
         .map_err(Into::into)
 }
 
@@ -135,24 +169,6 @@ fn prove(input: &[u8], out: &Path, params_path: Option<&Path>) -> Result<()> {
         succinct = recursion::join(&succinct, &recursion::lift(s)?)?;
     }
     let lift_join_s = t.elapsed().as_secs_f64();
-    let t = Instant::now();
-    let fri = params_path.map(read_params).transpose()?;
-    let (receipt, params) = match &fri {
-        Some((hashfn, p)) => recursion::identity_sha256_padded_with(&succinct, hashfn, *p)?,
-        None => recursion::identity_sha256_padded(&succinct)?,
-    };
-    let padded_s = t.elapsed().as_secs_f64();
-    match &fri {
-        Some((_, p)) => {
-            {
-                let _g = fri_params::scoped(*p);
-                verify(&receipt, &params, &journal).context("native verification under the proof's parameters")?;
-            }
-            ensure!(*p == fri_params::STOCK || verify(&receipt, &params, &journal).is_err(),
-                    "the receipt also verifies under the stock parameters");
-        }
-        None => verify(&receipt, &params, &journal).context("native verification of the padded receipt")?,
-    }
     let stats = serde_json::json!({
         "image_id": image_id(),
         "cycles_user": session.user_cycles,
@@ -160,17 +176,78 @@ fn prove(input: &[u8], out: &Path, params_path: Option<&Path>) -> Result<()> {
         "segments": session.segments.len(),
         "segment_proving_seconds": segment_s,
         "lift_join_seconds": lift_join_s,
-        "identity_sha256_padded_seconds": padded_s,
-        "seal_words": receipt.seal.len(),
-        "hashfn": receipt.hashfn,
-        "fri_params": fri.as_ref().map(|(_, p)| serde_json::json!({"queries": p.queries, "log_inv_rate": p.log_inv_rate,
-            "fri_fold_po2": p.fri_fold_po2, "fri_min_degree": p.fri_min_degree, "pow_bits": p.pow_bits, "cap_log": p.cap_log})),
     });
+    let fri = params_path.map(read_params).transpose()?;
+    write_padded(out, &succinct, &journal, BRIDGE_TRANSITION_ID.into(), fri, stats)
+}
+
+/// The settlements' succinct receipts (stock), then the aggregation over their claims with them as assumptions.
+fn agg_prove(out: &Path, params_path: Option<&Path>, inputs: &[String]) -> Result<()> {
+    fs::create_dir_all(out)?;
+    let fri = params_path.map(read_params).transpose()?;
+    let prover = get_prover_server(&ProverOpts::succinct())?;
+    let (mut claims, mut receipts, mut each) = (Vec::new(), Vec::new(), Vec::new());
+    for p in inputs {
+        let input = fs::read(p)?;
+        let t = Instant::now();
+        let info = prover.prove(env(&input, &hints(&input))?, BRIDGE_TRANSITION_ELF)?;
+        each.push(serde_json::json!({"input": p, "cycles_user": info.stats.user_cycles,
+                                     "segments": info.stats.segments, "seconds": t.elapsed().as_secs_f64()}));
+        eprintln!("settlement {p} proven at {:.0} s", t.elapsed().as_secs_f64());
+        claims.extend_from_slice(Digest::from(BRIDGE_TRANSITION_ID).as_bytes());
+        claims.extend_from_slice(&info.receipt.journal.bytes);
+        receipts.push(AssumptionReceipt::from(info.receipt));
+    }
+    let t = Instant::now();
+    let info = prover.prove(agg_env(&claims, receipts)?, AGGREGATE_ELF)?;
+    let stats = serde_json::json!({
+        "image_id": hex::encode(Digest::from(AGGREGATE_ID)),
+        "settlements": each,
+        "cycles_user": info.stats.user_cycles,
+        "cycles_total": info.stats.total_cycles,
+        "segments": info.stats.segments,
+        "aggregate_succinct_seconds": t.elapsed().as_secs_f64(),
+    });
+    write_padded(out, info.receipt.inner.succinct()?, &info.receipt.journal.bytes, AGGREGATE_ID.into(), fri, stats)
+}
+
+/// Re-proves a succinct receipt under the `sha-256-padded` suite (with `fri`: under those parameters and hash suite;
+/// the receipt must then fail native verification under stock parameters), verifies it natively, writes the files.
+fn write_padded(
+    out: &Path,
+    succinct: &SuccinctReceipt<ReceiptClaim>,
+    journal: &[u8],
+    image: Digest,
+    fri: Option<(String, FriParams)>,
+    mut stats: serde_json::Value,
+) -> Result<()> {
+    let t = Instant::now();
+    let (receipt, params) = match &fri {
+        Some((hashfn, p)) => recursion::identity_sha256_padded_with(succinct, hashfn, *p)?,
+        None => recursion::identity_sha256_padded(succinct)?,
+    };
+    stats["identity_sha256_padded_seconds"] = t.elapsed().as_secs_f64().into();
+    match &fri {
+        Some((_, p)) => {
+            {
+                let _g = fri_params::scoped(*p);
+                verify(&receipt, &params, journal, image).context("native verification under the proof's parameters")?;
+            }
+            ensure!(*p == fri_params::STOCK || verify(&receipt, &params, journal, image).is_err(),
+                    "the receipt also verifies under the stock parameters");
+        }
+        None => verify(&receipt, &params, journal, image).context("native verification of the padded receipt")?,
+    }
+    stats["seal_words"] = receipt.seal.len().into();
+    stats["hashfn"] = receipt.hashfn.clone().into();
+    stats["fri_params"] = fri.as_ref().map(|(_, p)| serde_json::json!({"queries": p.queries, "log_inv_rate": p.log_inv_rate,
+        "fri_fold_po2": p.fri_fold_po2, "fri_min_degree": p.fri_min_degree, "pow_bits": p.pow_bits, "cap_log": p.cap_log}))
+        .into();
     println!("{stats}");
     fs::write(out.join("stats.json"), serde_json::to_string_pretty(&stats)?)?;
-    fs::write(out.join("journal.bin"), &journal)?;
+    fs::write(out.join("journal.bin"), journal)?;
     fs::write(out.join("seal.bin"), bytemuck::cast_slice::<u32, u8>(&receipt.seal))?;
-    fs::write(out.join("receipt.json"), serde_json::to_string_pretty(&receipt_json(&receipt, &params, &journal)?)?)?;
+    fs::write(out.join("receipt.json"), serde_json::to_string_pretty(&receipt_json(&receipt, &params, journal)?)?)?;
     println!("padded receipt verified natively; claim {}", receipt.claim.digest());
     Ok(())
 }
@@ -187,7 +264,16 @@ fn main() -> Result<()> {
         Some("hints") if a.len() == 3 => println!("{}", hex::encode(hints(&fs::read(&a[2])?))),
         Some("prove") if a.len() == 4 => prove(&fs::read(&a[2])?, Path::new(&a[3]), None)?,
         Some("prove") if a.len() == 5 => prove(&fs::read(&a[2])?, Path::new(&a[3]), Some(Path::new(&a[4])))?,
-        _ => bail!("usage: bridge-host id | exec <input.bin> [hints.bin] | hints <input.bin> | prove <input.bin> <out-dir> [params.json]"),
+        Some("agg-id") => println!("{}", hex::encode(Digest::from(AGGREGATE_ID))),
+        Some("agg-exec") if a.len() == 3 => println!("{}", agg_exec(&fs::read(&a[2])?)?),
+        Some("agg-prove") if a.len() >= 5 => {
+            let params = (a[3] != "stock").then(|| Path::new(&a[3]));
+            agg_prove(Path::new(&a[2]), params, &a[4..])?
+        }
+        _ => bail!(
+            "usage: bridge-host id | exec <input.bin> [hints.bin] | hints <input.bin> | prove <input.bin> <out-dir> \
+             [params.json] | agg-id | agg-exec <claims.bin> | agg-prove <out-dir> <params.json|stock> <input.bin>..."
+        ),
     }
     Ok(())
 }

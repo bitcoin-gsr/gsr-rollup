@@ -14,6 +14,10 @@ exclude = ["vendor"]
 name = "bridge_transition"
 path = "src/bin/bridge_transition.rs"
 
+[[bin]]
+name = "aggregate"
+path = "src/bin/aggregate.rs"
+
 [dependencies]
 # RISC Zero v3.0.6 with only risc0-succinct/risc0-v3.0.6.patch (stock allowed control root a54dc85a…1f56).
 risc0-zkvm = { path = "vendor/risc0-stock/risc0/zkvm", default-features = false, features = ["std", "unstable"] }
