@@ -1,8 +1,10 @@
-//! `bridge-host id | exec <input.bin> | prove <input.bin> <out-dir>`
+//! `bridge-host id | exec <input.bin> [hints.bin] | hints <input.bin> | prove <input.bin> <out-dir>`
 //!
 //! * `id`: the guest's image ID (the claim's `pre` digest, as the settle leaves embed it).
 //! * `exec`: runs the guest in the executor only (no proof) and prints one JSON line: the journal,
-//!   user/total cycles and segments, or the guest's rejection.
+//!   user/total cycles and segments, or the guest's rejection. The lift_x hints are computed natively
+//!   (`bridge_core::hints`) unless a file gives them (the difftest's wrong hints).
+//! * `hints`: prints the hints as hex.
 //! * `prove`: proves the session segment by segment, lifts and joins them, and re-proves the succinct
 //!   receipt under the `sha-256-padded` suite (`recursion::identity_sha256_padded`), the shape the GSR
 //!   verifier accepts. Verifies it natively and writes `receipt.json`, `seal.bin`, `journal.bin` and
@@ -20,8 +22,12 @@ fn image_id() -> String {
     hex::encode(risc0_zkvm::sha::Digest::from(BRIDGE_TRANSITION_ID))
 }
 
-fn env(input: &[u8]) -> Result<ExecutorEnv<'static>> {
-    ExecutorEnv::builder().write_frame(input).build()
+fn env(input: &[u8], hints: &[u8]) -> Result<ExecutorEnv<'static>> {
+    ExecutorEnv::builder().write_frame(input).write_frame(hints).build()
+}
+
+fn hints(input: &[u8]) -> Vec<u8> {
+    bridge_core::hints(input).concat()
 }
 
 fn receipt_json(
@@ -59,9 +65,9 @@ fn receipt_json(
     }))
 }
 
-fn exec(input: &[u8]) -> Result<serde_json::Value> {
+fn exec(input: &[u8], hints: &[u8]) -> Result<serde_json::Value> {
     let t = Instant::now();
-    Ok(match ExecutorImpl::from_elf(env(input)?, BRIDGE_TRANSITION_ELF)?.run() {
+    Ok(match ExecutorImpl::from_elf(env(input, hints)?, BRIDGE_TRANSITION_ELF)?.run() {
         Ok(session) => serde_json::json!({
             "ok": true,
             "journal": hex::encode(&session.journal.as_ref().context("no journal")?.bytes),
@@ -78,7 +84,7 @@ fn prove(input: &[u8], out: &Path) -> Result<()> {
     fs::create_dir_all(out)?;
     let ctx = VerifierContext::default();
     let t = Instant::now();
-    let session = ExecutorImpl::from_elf(env(input)?, BRIDGE_TRANSITION_ELF)?.run()?;
+    let session = ExecutorImpl::from_elf(env(input, &hints(input))?, BRIDGE_TRANSITION_ELF)?.run()?;
     let journal = session.journal.as_ref().context("guest did not commit a journal")?.bytes.clone();
     let prover = get_prover_server(&ProverOpts::succinct())?;
     let mut segments = Vec::new();
@@ -132,9 +138,14 @@ fn main() -> Result<()> {
     let a: Vec<String> = std::env::args().collect();
     match a.get(1).map(String::as_str) {
         Some("id") => println!("{}", image_id()),
-        Some("exec") if a.len() == 3 => println!("{}", exec(&fs::read(&a[2])?)?),
+        Some("exec") if a.len() == 3 => {
+            let input = fs::read(&a[2])?;
+            println!("{}", exec(&input, &hints(&input))?)
+        }
+        Some("exec") if a.len() == 4 => println!("{}", exec(&fs::read(&a[2])?, &fs::read(&a[3])?)?),
+        Some("hints") if a.len() == 3 => println!("{}", hex::encode(hints(&fs::read(&a[2])?))),
         Some("prove") if a.len() == 4 => prove(&fs::read(&a[2])?, Path::new(&a[3]))?,
-        _ => bail!("usage: bridge-host id | exec <input.bin> | prove <input.bin> <out-dir>"),
+        _ => bail!("usage: bridge-host id | exec <input.bin> [hints.bin] | hints <input.bin> | prove <input.bin> <out-dir>"),
     }
     Ok(())
 }

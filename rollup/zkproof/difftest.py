@@ -11,6 +11,8 @@ Cases:
   * invalid batches, which both must reject;
   * inputs that only a dishonest prover can give the guest (bad witness order or range, credits to another key or
     outside the witness), which both must reject;
+  * wrong lift_x hints (the host's y coordinates for the batch signature check), which the guest must reject
+    although the batch is valid, and a surplus hint, which it may ignore;
   * witnesses both accept but that change old_root (a sibling left out with old_value lowered by its sum, a
     touched balance raised), which the settle leaf then refuses because old_root must equal the head's root. (A
     sibling left out alone already fails the program: the root's sum no longer equals old_value.)
@@ -317,6 +319,25 @@ def dishonest():
     return rows
 
 
+def hint_cases():
+    """The batch check's lift_x hints, altered: (label, input, hints, guest must accept)."""
+    raw = encode(*s_one_sender().bridge())
+    path = CASES / "hints_input.bin"
+    path.write_bytes(raw)
+    ys = bytes.fromhex(subprocess.run([str(HOST), "hints", str(path)], capture_output=True, text=True, check=True).stdout.strip())
+    assert len(ys) == 32 * 12, len(ys)  # 11 signatures' R, one key's P
+    y = [int.from_bytes(ys[i:i + 32], "big") for i in range(0, len(ys), 32)]
+    enc = lambda vals: b"".join(v.to_bytes(32, "big") for v in vals)
+    return [("the honest hints", raw, ys, True),
+            ("a surplus hint after the last", raw, ys + ys[:32], True),
+            ("R's hint with the odd y (p - y)", raw, enc([SECP_P - y[0]] + y[1:]), False),
+            ("the key's hint with the odd y (p - y)", raw, enc(y[:1] + [SECP_P - y[1]] + y[2:]), False),
+            ("a hint off the curve (y + 2)", raw, enc([y[0] + 2] + y[1:]), False),
+            ("two hints swapped", raw, enc([y[1], y[0]] + y[2:]), False),
+            ("the last hint missing", raw, ys[:-32], False),
+            ("no hints", raw, b"", False)]
+
+
 def witness_binding():
     """Witnesses the program accepts but that change old_root, so the settle leaf (old_root = head root) refuses them."""
     s = s_spread()
@@ -371,6 +392,16 @@ def main():
         rows.append({"case": "DISHONEST " + label, "input": path.name, "native": nat["ok"], "guest": gst["ok"],
                      "native_error": nat.get("error"), "guest_error": (gst.get("error") or "")[-300:], "ok": ok})
         print(f"{'ok' if ok else 'XX'} DISHONEST {label[:62]:62} native={nat['ok']!s:5} guest={gst['ok']!s:5}", flush=True)
+    for label, raw, ys, accept in hint_cases():
+        path, hp = CASES / f"case{len(rows):02d}.bin", CASES / f"case{len(rows):02d}.hints"
+        path.write_bytes(raw)
+        hp.write_bytes(ys)
+        nat, gst = ledger.native(raw), run([str(HOST), "exec", str(path), str(hp)])
+        ok = nat["ok"] and gst["ok"] == accept and (not accept or gst["journal"] == nat["pi"])
+        ok_all &= ok
+        rows.append({"case": "HINT " + label, "input": path.name, "native": nat["ok"], "guest": gst["ok"],
+                     "guest_error": (gst.get("error") or "")[-300:], "ok": ok})
+        print(f"{'ok' if ok else 'XX'} HINT {label[:67]:67} native={nat['ok']!s:5} guest={gst['ok']!s:5}", flush=True)
     root, cases = witness_binding()
     for label, raw in cases:
         path = CASES / f"case{len(rows):02d}.bin"
