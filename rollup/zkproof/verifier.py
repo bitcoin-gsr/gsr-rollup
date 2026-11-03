@@ -16,8 +16,8 @@ stock inner control root a54dc85a…1f56) are compile-time constants of the leaf
 Leaf layout (gsr-net, Tapleaf 0xc2; covenants.build_settle): macro declarations (verifier, then settlement) ‖
 settlement checks up to pi ‖ jd alone above the proof items ‖ verifier main, which leaves 01.
 
-`real_verifier(image_id)` gives the compressed verifier for a guest; `covenants.use_side_system(REQ_LEN, vscript)`
-builds the settle leaves around it. Nothing here is specific to the rollup: any RISC Zero v3.0.6 guest that commits
+`real_verifier(image_id)` gives the compressed verifier for a guest; after `covenants.use_side_system(REQ_LEN,
+vscript)`, `covenants.Instance` builds the settle leaves around it. Nothing here is specific to the rollup: any RISC Zero v3.0.6 guest that commits
 journal = pi, exits normally and uses no composition can use it. Needs gsr-stark-verifier (`risc0-succinct/tools`,
 imported read-only), the RISC Zero checkout (`projects/risc0-stock`) and gsr-tooling (`gsr anchor`, `gsr compress`).
 Moved here from gsr-bridge's bridge/verifier.py on 2026-11-01 (gsr-bridge D-37).

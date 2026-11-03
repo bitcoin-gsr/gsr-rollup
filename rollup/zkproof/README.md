@@ -8,31 +8,31 @@ This folder holds the side system's state-transition program in Rust (`core/`), 
 - **From gsr-tooling** (`projects/gsr-tooling` @ 6bafd3b): `gsr anchor` and `gsr compress`, which shrink the generated verifier (`gsr-bridge/gsrlib/__init__.py::gsr_compress`).
 - **RISC Zero:** v3.0.6 with gsr-stark-verifier's `risc0-v3.0.6.patch`, checked out at `projects/risc0-stock`. The guest uses RISC Zero's sha2, k256 and crypto-bigint forks.
 
-**Status (2026-10-31)**
+**Status (2026-11-03)**
 - Q1 is closed on regtest, with the verifier in a separate transaction V at the time. Since D-3 the verifier runs inside the settlement; it passes consensus there on a real seal (below).
-- Since D-34 (proof-only exits) the guest is unchanged (same image ID), but the config, and so every `bridge_id` and `pi`, changed; `regtest_one_batch.py` was rerun with a real receipt, now verified inside the settlement (below). Exits without the operator are forced settlements, each with its own proof; they use the same verifier and are exercised with the stand-in in `rollup/tests/live_runs.py`.
+- Since gsr-bridge D-34 (proof-only exits) and D-38 (instance constants in the leaves) the guest is unchanged (same image ID), but the config, and so every `bridge_id` and `pi`, changed; `regtest_one_batch.py` was rerun with a real receipt, now verified inside the settlement (below). Exits without the operator are forced settlements, each with its own proof; they use the same verifier and are exercised with the stand-in in `rollup/tests/live_runs.py`.
 - The verifier pins RISC Zero's stock inner control root `a54dc85a…1f56`. No local recursion program, such as privacy-rollup's `resolve_zk`, is under it.
 - Every regtest run proves its batches for real.
 - The guest's image ID does not depend on where the folders sit (see "Reproducible image ID").
 
 ## Results (measured 2026-10-30/31, Apple M4 Pro, CPU only)
 
-**The settlement with the real verifier** (`verifier_leaf.py measure` → `measurements/zkproof_v.json`)
+**The settlement with the real verifier** (`verifier_leaf.py measure` → `measurements/zkproof_v.json`; remeasured 2026-11-03 after gsr-bridge D-38)
 
 | | Result |
 |---|---|
-| Settlement of an empty batch, real leaf | **309,784 WU**; settle leaf 78,935 B, of which the verifier is 77,140 B |
-| The same with the twin leaf, on a real seal | 309,819 WU. Consensus pass: 1,857,035,524 of 3,095,390,000 varops (60.0%); unrolled script 3,391,129 B (85% of 4 MB) |
-| The same with the stand-in | 3,179 WU, so the verifier adds 306,605 WU |
+| Settlement of an empty batch, real leaf | **309,764 WU**; settle leaf 78,991 B, of which the verifier is 77,140 B |
+| The same with the twin leaf, on a real seal | 309,799 WU. Consensus pass: 1,857,019,256 of 3,095,190,000 varops (60.0%); unrolled script 3,391,185 B (85% of 4 MB) |
+| The same with the stand-in | 3,159 WU, so the verifier adds 306,605 WU |
 
-**One batch with a real receipt, verifier in the settlement** (`regtest_one_batch.py`, 2026-10-31, after D-34 →
+**One batch with a real receipt, verifier in the settlement** (`regtest_one_batch.py`, 2026-11-03, after gsr-bridge D-38 →
 `measurements/zkproof_regtest.json`)
 
 | | Result |
 |---|---|
-| Proof | 675,449 cycles, 1 segment, **93.6 s** wall: segment 79.0 s, lift/join 9.1 s, `identity_sha256_padded` 5.4 s. Peak memory 9.8 GB. Verified natively. |
-| Receipt | Claim `3171e5a6…0b94`. Inner control root `a54dc85a…1f56`, as predicted: the leaf regenerated from the receipt equals the one committed at genesis. |
-| S1 (operator; 2 deposits, 1 transfer, 1 withdrawal paying bob 30k) | **311,605 WU**. 1,862,699,987 of 3,112,250,000 varops (59.9%). Mined at height 114 under standard policy. |
+| Proof | 672,285 cycles, 1 segment, **103.7 s** wall: segment 88.2 s, lift/join 9.9 s, `identity_sha256_padded` 5.6 s. Peak memory 9.8 GB. Verified natively. |
+| Receipt | Claim `9429dfc5…5a82`. Inner control root `a54dc85a…1f56`, as predicted: the leaf regenerated from the receipt equals the one committed at genesis. |
+| S1 (operator; 2 deposits, 1 transfer, 1 withdrawal paying bob 30k) | **311,584 WU**. 1,862,723,311 of 3,112,040,000 varops (59.9%). Mined at height 114 under standard policy. |
 | Altered S1 | **Both rejected**, by mempool and consensus (`OP_VERIFY`): the receipt of another transition (only the beneficiary differs), and a receipt made under the old root `5edc9538…5b01`. |
 | DA | The tree rebuilt from the genesis OP_RETURN and S1's DA blob has S1's root. |
 
@@ -67,7 +67,7 @@ The verifier requires the seal's output globals to equal this claim. `IMAGE_ID`,
 2. the settlement checks (gsr-bridge SPEC §4.6), which consume their own witness items and leave `jd` alone above the proof items;
 3. the verifier main, anchored and compressed by gsr-tooling (`gsr anchor`, `gsr compress`), which reads the proof items from the bottom of the stack and leaves `01`.
 
-`covenants.use_side_system(ledger.REQ_LEN, vscript)` builds the head leaves around a verifier (`verifier.real_verifier(image_id)`), and with them the deposit and request leaves, which embed `HEAD_ROOT`. `Bridge.proof_items(tr)` supplies the witness items: the stand-in signature by default, the receipt's items in the real runs.
+After `covenants.use_side_system(ledger.REQ_LEN, vscript)`, `covenants.Instance` builds one bridge's head leaves around a verifier (`verifier.real_verifier(image_id)`), and with them the deposit and request leaves, which embed `HEAD_ROOT`; `Bridge.genesis` does this once the genesis coin is chosen. `Bridge.proof_items(tr)` supplies the witness items: the stand-in signature by default, the receipt's items in the real runs.
 
 **The twin** measured varops before our own receipt existed. It is the same generator with privacy-rollup's committed `full-joinsplit` receipt constants, plus that receipt's journal digest pushed after `jd` is computed and dropped. It executes the whole settlement on a real seal. The real leaf differs only in 32-byte constants and the missing push/drop: it is 35 B smaller.
 

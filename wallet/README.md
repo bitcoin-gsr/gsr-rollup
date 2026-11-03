@@ -30,7 +30,7 @@ Settlements go to the mempool, and **Mine block** confirms them. The head shows 
 
 ## Verifier: stand-in or RISC Zero
 
-The verifier is part of the head's settle leaves (`covenants.use_side_system`), so it is fixed per bridge, and S checks
+The verifier is part of the head's settle leaves (`covenants.Instance`), so it is fixed per bridge, and S checks
 the proof in the head input's witness. Flipping the toggle or **Reset bridge** creates a new bridge on the same chain. L1
 wallets stay, off-chain balances start over, and the old bridge's head stays on L1.
 

@@ -173,7 +173,7 @@ def main():
     for c in prog:
         ok_all &= c["ok"]
         print(f"{'ok' if c['ok'] else 'XX'} program: {c['check']}")
-    out = {"leaf_sizes": covenants.leaf_sizes(), "cases": rows, "program_checks": prog, "all_ok": ok_all}
+    out = {"leaf_sizes": bridge.inst.leaf_sizes(), "cases": rows, "program_checks": prog, "all_ok": ok_all}
     paths.MEASUREMENTS.mkdir(exist_ok=True)
     (paths.MEASUREMENTS / "offline_rollup.json").write_text(json.dumps(out, indent=1) + "\n")
     print("ALL OK" if ok_all else "MISMATCH")

@@ -57,7 +57,7 @@ def image_id():
 def prepare(d):
     d.mkdir(parents=True, exist_ok=True)
     img = image_id()
-    root = covenants.use_side_system(ledger.REQ_LEN, verifier_leaf.real_verifier(img))
+    covenants.use_side_system(ledger.REQ_LEN, verifier_leaf.real_verifier(img))
     rt = node(d)
     rt.start()
     net = live_runs.Network(rt, rt.wallet, rt.mine)
@@ -98,7 +98,7 @@ def prepare(d):
                                        check=True).stdout.strip().splitlines()[-1])
         assert ex["ok"] and ex["journal"] == pi.hex(), ex
         state = {"bridge": bridge, "ws": ws, "batch": batch, "t1": t1, "tr1": tr1, "du": (du1, du2), "image_id": img,
-                 "head_root": root, "keys": (A, Bk, C, OPB), "log": live_runs.LOG, "exec": ex}
+                 "keys": (A, Bk, C, OPB), "log": live_runs.LOG, "exec": ex}
         (d / "state.pkl").write_bytes(pickle.dumps(state))
         print(json.dumps({"image_id": img.hex(), "pi": pi.hex(), "cycles_user": ex["cycles_user"],
                           "segments": ex["segments"], "input": str(d / "input.bin")}))
@@ -127,7 +127,9 @@ def finish(d):
     img = st["image_id"]
     assert image_id() == img, "the guest was rebuilt since prepare: its image ID changed"
     vscript = verifier_leaf.real_verifier(img)
-    assert covenants.use_side_system(ledger.REQ_LEN, vscript) == st["head_root"]
+    covenants.use_side_system(ledger.REQ_LEN, vscript)
+    i = bridge.inst
+    assert covenants.Instance(i.gen, i.operator_pk, i.T_op, i.K).head_root == i.head_root
     rdir = d / "receipt"
     receipt = json.loads((rdir / "receipt.json").read_text())
     seal = (rdir / "seal.bin").read_bytes()

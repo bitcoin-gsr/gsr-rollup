@@ -11,7 +11,7 @@ leaves of the bridge's account tree, keyed by each party's L2 key. The Operator 
 and withdrawals into a batch, runs ledger.run_program and settles with one transaction S, as live_runs.py does:
 S spends the head, with the proof in the head input's witness, and the waiting deposits, and pays the withdrawals.
 
-The verifier is part of the head's settle leaves (covenants.use_side_system), so it is fixed per bridge:
+The verifier is part of the head's settle leaves (covenants.Instance), so it is fixed per bridge:
   - stand-in: the leaf checks an oracle signature over PI (transactions.prove); settlement is instant;
   - RISC Zero: the leaves embed the compressed verifier of the current guest image (verifier_leaf.real_verifier).
     Settling proves the batch with bridge-host in a background thread (half a minute to a few minutes of full CPU)
@@ -78,7 +78,7 @@ def zk():
 
 
 def use_verifier(real):
-    """Build the head's settle leaves (and the deposit leaves, which embed them) around the verifier."""
+    """Set the verifier that the bridge's settle leaves are built around at genesis."""
     covenants.use_side_system(ledger.REQ_LEN, zk().vscript if real else None)
 
 
@@ -156,7 +156,7 @@ class Playground:
         print(f"bridge {self.bridge.bid.hex()[:16]}… at height {self.node.height()}", flush=True)
 
     def new_bridge(self, real):
-        """A new bridge on the same chain; the verifier is part of its config. Off-chain state starts over."""
+        """A new bridge on the same chain; the verifier is part of its leaves. Off-chain state starts over."""
         use_verifier(real)
         self.cancel_proof()
         self.real = real
@@ -289,7 +289,7 @@ class Playground:
             raise UserError(f"a batch holds at most {covenants.DMAX} deposits: settle first")
         pk = self.l2[who][1]
         dep = transactions.make_dep(self.bridge.bid, pk, pk, DEP_R)
-        spk = covenants.dep_spk(dep)
+        spk = self.bridge.inst.dep_spk(dep)
         txid, vout, val = fund(self.node, spk, amount, who)
         self.record(f"deposit {who.title()}", txid)
         d = {"who": who, "utxo": transactions.Utxo(txid, vout, val, bytes(spk)), "dep": dep}

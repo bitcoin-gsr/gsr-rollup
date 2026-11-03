@@ -208,7 +208,7 @@ def scenario_regtest():
         ws, bridge, keys, s1ctx, refund = lifecycle(net, D=8, prefix="B")
         A, Bk, C, OPB = keys
         head_before, tr1, t1, du1, du2 = s1ctx
-        # covenant copy: mallory creates a fake head with the same config and tries to collect a real deposit
+        # covenant copy: mallory creates a fake head under the real leaves and tries to collect a real deposit
         dd, dds, depd = bridge.deposit_tx(ws["carol"], C[1], 60_000, R=50)
         net.send("B deposit carol 60k", dd, dds)
         ws["carol"].coins.append(transactions.utxo_of(dd, 1))
@@ -217,12 +217,12 @@ def scenario_regtest():
         fake_tree.set(0, l2("mallory")[1], 100_000, 0)
         fake_state = covenants.head_state(bridge.bid, fake_tree.root()[0], 0)
         mcoin = ws["mallory"].take()
-        fg = transactions.mk([(mcoin, 0xffffffff)], [(100_000, covenants.head_info(fake_state).scriptPubKey), (0, ws["mallory"].spk)])
+        fg = transactions.mk([(mcoin, 0xffffffff)], [(100_000, bridge.inst.head_info(fake_state).scriptPubKey), (0, ws["mallory"].spk)])
         transactions.finalize(fg, [mcoin.txout()], ws["mallory"], 0, 1.0, lambda t: None)
-        net.send("B covenant copy: fake head with the real config", fg, [mcoin.txout()])
+        net.send("B covenant copy: fake head under the real leaves", fg, [mcoin.txout()])
         ws["mallory"].coins.append(transactions.utxo_of(fg, 1))
         fb = transactions.Bridge(3, 4)
-        fb.config, fb.bid = bridge.config, bridge.bid
+        fb.inst, fb.bid = bridge.inst, bridge.bid
         fb.op_sk, fb.op_pk = bridge.op_sk, bridge.op_pk     # even with the operator key
         fb.head = transactions.Head(fake_state, transactions.utxo_of(fg, 0), fg, None, b"", 0, 0, fake_tree)
         ftree, ftr = ledger.run_program(fb.bid, fake_tree, 100_000, 0, ledger.Batch(deposits=[(ddu.outpoint36, ddu.value, depd)], beneficiary=OPB[1]))

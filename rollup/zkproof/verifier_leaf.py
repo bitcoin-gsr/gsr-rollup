@@ -76,7 +76,7 @@ def base_settlement(vscript, items):
     b.genesis(w, t0.root()[0], t0.total(), ledger.leaves_blob(t0), height=100)
     t1, tr = ledger.run_program(b.bid, t0, b.head.utxo.value, 0, ledger.Batch(beneficiary=covenants.key("zk op")[1]))
     S, spent, _ = b.settle_tx(tr, [], [], w, height=101, proof=items)
-    return S, spent, covenants.SETTLE_OP
+    return S, spent, b.inst.settle_op
 
 
 def image_id():
