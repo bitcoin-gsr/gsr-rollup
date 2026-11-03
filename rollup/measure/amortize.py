@@ -28,7 +28,9 @@ def fit(rows, xkey):
     return b, my - b * mx
 
 
-MAX_STANDARD_TX_WEIGHT = 400_000
+# Capacity is bounded by consensus first: one settlement may fill a 4 MWU block. gsr-net's relay policy (400 kWU per
+# transaction) is reported second.
+LIMITS = {"consensus_block": 4_000_000, "relay_policy_tx": 400_000}
 DA_PER_ACCOUNT = 48
 
 
@@ -48,14 +50,21 @@ def main():
     rows, cap = [], {}
     for v, V in vs.items():
         fixed = V + s_base          # per settlement: the verifier plus the base settlement
-        room = MAX_STANDARD_TX_WEIGHT - fixed
-        # weight room, then the leaves' own limits (DMAX, RMAX, PMAX)
-        cap[v] = {"fixed_per_settlement_WU": round(fixed), "room_WU": round(room),
-                  "deposits": min(int(room // per_dep), covenants.DMAX),
-                  "requests": min(int(room // per_req), covenants.RMAX),
-                  "transfers_to_new_accounts": int(room // per_tx),
-                  "withdrawals_from_distinct_accounts": min(int(room // (per_wd + DA_PER_ACCOUNT)), covenants.PMAX)}
-        for n in (10, 100, 1000, cap[v]["transfers_to_new_accounts"]):
+        block = LIMITS["consensus_block"]
+        cap[v] = {"fixed_per_settlement_WU": round(fixed),
+                  # settle_op and settle_forced may spend an unconfirmed head, so settlements chain within a block
+                  "settlements_per_block_consensus": {"empty": int(block // fixed),
+                                                      "with_RMAX_requests": int(block // (fixed + covenants.RMAX * per_req))}}
+        for name, limit in LIMITS.items():
+            room = limit - fixed
+            # weight room, then the leaves' own limits (DMAX, RMAX, PMAX)
+            cap[v][name] = {"limit_WU": limit, "room_WU": round(room),
+                            "deposits": min(int(room // per_dep), covenants.DMAX),
+                            "requests": min(int(room // per_req), covenants.RMAX),
+                            "transfers_to_new_accounts": int(room // per_tx),
+                            "withdrawals_from_distinct_accounts": min(int(room // (per_wd + DA_PER_ACCOUNT)), covenants.PMAX)}
+        for n in (10, 100, 1000, cap[v]["relay_policy_tx"]["transfers_to_new_accounts"],
+                  cap[v]["consensus_block"]["transfers_to_new_accounts"]):
             # n L2 transfers settle with ~per_tx each (DA) + fixed share
             rows.append({"verifier": v, "V_WU": V, "fixed_per_settlement_WU": round(fixed),
                          "transfers_per_settlement": n, "WU_per_transfer": round(fixed / n + per_tx, 1)})

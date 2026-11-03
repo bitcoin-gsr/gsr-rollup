@@ -13,11 +13,26 @@
  "capacity_per_settlement": {
   "risc0": {
    "fixed_per_settlement_WU": 309785,
-   "room_WU": 90215,
-   "deposits": 32,
-   "requests": 32,
-   "transfers_to_new_accounts": 1843,
-   "withdrawals_from_distinct_accounts": 250
+   "settlements_per_block_consensus": {
+    "empty": 12,
+    "with_RMAX_requests": 11
+   },
+   "consensus_block": {
+    "limit_WU": 4000000,
+    "room_WU": 3690215,
+    "deposits": 32,
+    "requests": 32,
+    "transfers_to_new_accounts": 75408,
+    "withdrawals_from_distinct_accounts": 250
+   },
+   "relay_policy_tx": {
+    "limit_WU": 400000,
+    "room_WU": 90215,
+    "deposits": 32,
+    "requests": 32,
+    "transfers_to_new_accounts": 1843,
+    "withdrawals_from_distinct_accounts": 250
+   }
   }
  },
  "per_transfer": [
@@ -48,6 +63,13 @@
    "fixed_per_settlement_WU": 309785,
    "transfers_per_settlement": 1843,
    "WU_per_transfer": 217.0
+  },
+  {
+   "verifier": "risc0",
+   "V_WU": 306605,
+   "fixed_per_settlement_WU": 309785,
+   "transfers_per_settlement": 75408,
+   "WU_per_transfer": 53.0
   }
  ]
 }

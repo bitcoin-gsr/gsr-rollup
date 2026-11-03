@@ -36,27 +36,8 @@ This folder holds the side system's state-transition program in Rust (`core/`), 
 | Altered S1 | **Both rejected**, by mempool and consensus (`OP_VERIFY`): the receipt of another transition (only the beneficiary differs), and a receipt made under the old root `5edc9538…5b01`. |
 | DA | The tree rebuilt from the genesis OP_RETURN and S1's DA blob has S1's root. |
 
-**Earlier runs, with the verifier in a separate transaction V and the freezes** (before D-3 and D-34; the code
-they ran and their measurements are in git at tag `research-record`)
-
-*All scenarios with real proofs* (`regtest_all_runs.py` → `measurements/zkproof_live_*.json`)
-
-These were `live_runs.py`'s fallback, censorship-forced freeze, reorg and mass-exit scenarios, with a real proof in every V:
-- 7 proofs, 23–180 s each (542 s of proving in a 577 s run). All 7 V weigh 307,575 WU, used 1.853B of 3.075B varops, and were mined.
-- Every attack transaction was rejected, as in the stand-in run. Every other transaction has the same weight.
-- The covenant copy's V, which carries a valid proof of the fake transition, is mined; its settlement is rejected by the lineage check.
-- The mass exit: 65 exits in one block (145,512 WU), none refused.
-
-| Proof | Cycles (segments) | Wall | Peak memory |
-|---|---:|---:|---:|
-| A batch 1 (2 deposits, 1 transfer, 1 withdrawal) | 676,426 (1) | 89.2 s | 9.7 GB |
-| A batch 2 (forced request, fallback settler) | 409,946 (1) | 49.9 s | 5.0 GB |
-| B batch 1 | 675,250 (1) | 88.5 s | 9.7 GB |
-| B covenant copy's batch | 62,682 (1) | 22.9 s | 1.25 GB |
-| B competing batch | 62,807 (1) | 22.7 s | 1.25 GB |
-| R batch 1 | 677,807 (1) | 88.7 s | 9.8 GB |
-| M batch 1 (64-account tree) | 1,595,862 (2) | 180.2 s | 9.8 GB |
-
+Earlier runs, with the verifier in a separate transaction V and the freezes (before D-3 and D-34), are at tag
+`research-record`: the code they ran and their measurements.
 
 **Other checks**
 
