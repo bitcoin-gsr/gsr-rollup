@@ -118,8 +118,8 @@ def main():
     add("genesis (key path)", g, gs)
 
     # S1 (operator): collect two deposits, alice -> carol 50k, bob withdraws 30k to L1
-    d1, _, dep1 = bridge.deposit_tx(ws["alice"], A[1], 200_000, R=5)
-    d2, _, dep2 = bridge.deposit_tx(ws["bob"], Bk[1], 150_000, R=5)
+    d1, _, dep1 = bridge.deposit_tx(ws["alice"], A[1], 200_000, R=6)
+    d2, _, dep2 = bridge.deposit_tx(ws["bob"], Bk[1], 150_000, R=6)
     du1, du2 = utxo_of(d1, 0), utxo_of(d2, 0)
     batch = ledger.Batch(deposits=recs((du1, dep1), (du2, dep2)), beneficiary=OPB[1])
     t_after_dep = tree0.copy()

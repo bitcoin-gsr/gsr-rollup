@@ -53,7 +53,7 @@ USERS = ("alice", "bob")
 FUND_SATS = 1_000_000
 OP_COINS, OP_COIN_SATS = 10, 1_000_000
 GENESIS_SATS = 10_000          # the Operator's own account; a head needs a non-dust value
-DEP_R = 144                    # deposit refund delay (blocks)
+DEP_R = 288                    # deposit refund delay (blocks), at least 2·T_op
 D, T_OP, K = 8, 144, 144
 HOST = ROLLUP / "zkproof/target/release/bridge-host"
 

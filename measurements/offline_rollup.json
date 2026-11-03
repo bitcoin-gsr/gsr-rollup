@@ -1,9 +1,9 @@
 {
  "leaf_sizes": {
-  "settle_op": 1731,
-  "settle_any": 1694,
-  "settle_forced": 1740,
-  "dep_collect": 250,
+  "settle_op": 1741,
+  "settle_any": 1704,
+  "settle_forced": 1750,
+  "dep_collect": 222,
   "dep_refund": 76,
   "req_with_head": 222,
   "req_refund": 72
@@ -25,9 +25,9 @@
    "expect": "pass",
    "got": "pass",
    "ok": true,
-   "weight": 4979,
-   "varops": 12034889,
-   "budget": 45990000,
+   "weight": 5134,
+   "varops": 12348875,
+   "budget": 47540000,
    "n_in": 4,
    "n_out": 3
   },
@@ -36,9 +36,9 @@
    "expect": "pass",
    "got": "pass",
    "ok": true,
-   "weight": 4604,
-   "varops": 9979467,
-   "budget": 42740000,
+   "weight": 4614,
+   "varops": 10116379,
+   "budget": 42840000,
    "n_in": 3,
    "n_out": 3
   },
@@ -47,9 +47,9 @@
    "expect": "pass",
    "got": "pass",
    "ok": true,
-   "weight": 5587,
-   "varops": 12838189,
-   "budget": 52070000,
+   "weight": 5597,
+   "varops": 12975773,
+   "budget": 52170000,
    "n_in": 4,
    "n_out": 3
   }

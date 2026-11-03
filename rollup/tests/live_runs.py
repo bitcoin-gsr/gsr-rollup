@@ -95,11 +95,11 @@ def lifecycle(net, D=8, prefix="A"):
     ws["creator"].coins.append(transactions.utxo_of(g, 2))
 
     # deposits (one well-formed for alice, one for bob, one malformed for another bridge id)
-    d1, d1s, dep1 = bridge.deposit_tx(ws["alice"], A[1], 200_000, R=5)
+    d1, d1s, dep1 = bridge.deposit_tx(ws["alice"], A[1], 200_000, R=6)
     net.send(f"{prefix} deposit alice 200k", d1, d1s, mine=False)
-    d2, d2s, dep2 = bridge.deposit_tx(ws["bob"], Bk[1], 150_000, R=5)
+    d2, d2s, dep2 = bridge.deposit_tx(ws["bob"], Bk[1], 150_000, R=6)
     net.send(f"{prefix} deposit bob 150k", d2, d2s, mine=False)
-    d3, d3s, dep3 = bridge.deposit_tx(ws["carol"], C[1], 50_000, R=5, bid=sha(b"some other bridge"))
+    d3, d3s, dep3 = bridge.deposit_tx(ws["carol"], C[1], 50_000, R=6, bid=sha(b"some other bridge"))
     bridge.d3_height = net.send(f"{prefix} malformed deposit (wrong bridge id)", d3, d3s)["height"]
     for w, t in ((ws["alice"], d1), (ws["bob"], d2), (ws["carol"], d3)):
         w.coins.append(transactions.utxo_of(t, 1))
@@ -124,7 +124,7 @@ def lifecycle(net, D=8, prefix="A"):
     ws["sponsor"].coins.append(transactions.utxo_of(S1, len(S1.vout) - 1))
 
     # malformed deposit can't be collected; refund after R
-    rf, rfs = bridge.refund_tx(du3, dep3, ws["carol"], R=5)
+    rf, rfs = bridge.refund_tx(du3, dep3, ws["carol"], R=6)
     net.send(f"{prefix} refund of malformed deposit too early (CSV)", rf, rfs, expect_ok=False)
     return ws, bridge, (A, Bk, C, OPB), (head_before, tr1, t1, du1, du2), (rf, rfs)
 
@@ -171,8 +171,8 @@ def scenario_regtest():
         bridge.advance(S2, *adv2)
         bridge.head.born = r2["height"]
         # refund of the malformed deposit after R
-        rt.mine(max(0, bridge.d3_height + 5 - 1 - net.height()))
-        net.send("A refund of malformed deposit after R=5", *refund)
+        rt.mine(max(0, bridge.d3_height + 6 - 1 - net.height()))
+        net.send("A refund of malformed deposit after R=6", *refund)
         # the operator disappears. Every account holder posts a full-balance request; a watcher rebuilds the tree from
         # chain data alone (DA) and, K blocks later, settles all of them in one forced settlement
         tree = ledger.replay_da(8, [bridge.genesis_da, s1ctx[1].da, tr2.da])

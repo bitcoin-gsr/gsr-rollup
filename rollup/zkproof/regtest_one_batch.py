@@ -74,9 +74,9 @@ def prepare(d):
                                height=net.height(), side=tree0)
         bridge.head.born = net.send("genesis (settle leaves with the real verifier)", g, gs)["height"]
         ws["creator"].coins.append(transactions.utxo_of(g, 2))
-        d1, d1s, dep1 = bridge.deposit_tx(ws["alice"], A[1], 200_000, R=5)
+        d1, d1s, dep1 = bridge.deposit_tx(ws["alice"], A[1], 200_000, R=6)
         net.send("deposit alice 200k", d1, d1s, mine=False)
-        d2, d2s, dep2 = bridge.deposit_tx(ws["bob"], Bk[1], 150_000, R=5)
+        d2, d2s, dep2 = bridge.deposit_tx(ws["bob"], Bk[1], 150_000, R=6)
         net.send("deposit bob 150k", d2, d2s)
         for w, t in ((ws["alice"], d1), (ws["bob"], d2)):
             w.coins.append(transactions.utxo_of(t, 1))

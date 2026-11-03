@@ -54,7 +54,7 @@ wallets stay, off-chain balances start over, and the old bridge's head stays on 
 
 - the bridge is `transactions.Bridge(T_op=144, K=144)` over an account tree of depth 8. The Operator's L1 coins are a
   `transactions.Wallet` that pays for genesis and the settlement sponsor input;
-- a deposit is `transactions.make_dep` (R = 144) paid to `covenants.dep_spk` from the user's bitcoind wallet;
+- a deposit is `transactions.make_dep` (R = 288) paid to the bridge instance's `dep_spk` from the user's bitcoind wallet;
 - L2 keys are `covenants.key("L2 alice")` etc. The page plays both users' wallets. Transfers and withdrawals are kept as
   intents and signed in program order (deposits, transfers, withdrawals) against the projected tree. Each one is
   checked by running the whole batch through `ledger.run_program` before it is accepted, so an overdraft or a dust
