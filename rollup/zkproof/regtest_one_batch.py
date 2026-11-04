@@ -18,8 +18,19 @@ has two phases around one proving step:
       transition, a receipt made under the old control root 5edc9538); S1 with the receipt (operator; pays bob;
       standard policy, mined); users rebuild the tree from chain data (DA). -> measurements/zkproof_regtest.json
 
-An exit without the operator is a forced settlement, which needs a proof of its own; tests/live_runs.py exercises it
-with the stand-in. All three settle leaves end with the same verifier.
+Then the operator is gone, and the two settle leaves anyone may use each run with a real proof of their own:
+
+  python3 rollup/zkproof/regtest_one_batch.py exit-prepare [DIR]
+      a watcher rebuilds the tree from what the node serves; carol and alice post forced requests for their whole
+      balances (mined); both batches run in the executor; writes DIR/exit-forced.bin and DIR/exit-any.bin.
+
+  /usr/bin/time -l rollup/zkproof/target/release/bridge-host prove DIR/exit-forced.bin DIR/receipt-forced 2> DIR/prove-time-forced.txt
+  /usr/bin/time -l rollup/zkproof/target/release/bridge-host prove DIR/exit-any.bin DIR/receipt-any 2> DIR/prove-time-any.txt
+
+  python3 rollup/zkproof/regtest_one_batch.py exit-finish [DIR]
+      settle_forced before the request is K blocks old is refused; then S2, settle_forced by the watcher, pays carol;
+      settle_any before T_op is refused; then S3, settle_any by the watcher, pays alice; the tree rebuilt from what
+      the node serves has S3's root. -> measurements/zkproof_exits.json
 
 DIR defaults to rollup/zkproof/build/regtest-real. Node ports 28843/28844.
 """
@@ -43,6 +54,7 @@ from gsrlib import Regtest, sha, sign_schnorr  # noqa: E402
 
 HOST = HERE / "target/release/bridge-host"
 OUT = HERE.parent.parent / "measurements/zkproof_regtest.json"
+OUT_EXITS = OUT.with_name("zkproof_exits.json")
 
 
 def node(d):
@@ -51,6 +63,50 @@ def node(d):
 
 def image_id():
     return bytes.fromhex(subprocess.run([str(HOST), "id"], capture_output=True, text=True, check=True).stdout.strip())
+
+
+def execute(path, args, pi):
+    """Write the guest's input and run it in the executor; its journal must be pi."""
+    path.write_bytes(ledger.encode(*args))
+    ex = json.loads(subprocess.run([str(HOST), "exec", str(path)], capture_output=True, text=True,
+                                   check=True).stdout.strip().splitlines()[-1])
+    assert ex["ok"] and ex["journal"] == pi.hex(), ex
+    return ex
+
+
+def resume(d, name):
+    """The state an earlier phase left in d, with the verifier of the settle leaves set up again."""
+    st = pickle.loads((d / name).read_bytes())
+    live_runs.LOG[:] = st["log"]
+    assert image_id() == st["image_id"], "the guest was rebuilt since prepare: its image ID changed"
+    st["vscript"] = verifier_leaf.real_verifier(st["image_id"])
+    covenants.use_side_system(ledger.REQ_LEN, st["vscript"])
+    i = st["bridge"].inst
+    assert covenants.Instance(i.gen, i.operator_pk, i.T_op, i.K).head_root == i.head_root
+    return st
+
+
+def load_proof(rdir, st, pi, time_file):
+    """Check a receipt against this batch and the leaves' verifier. Returns its witness items and a record of it."""
+    receipt = json.loads((rdir / "receipt.json").read_text())
+    seal = (rdir / "seal.bin").read_bytes()
+    assert receipt["claim"]["pre"] == st["image_id"].hex() and receipt["journal"] == pi.hex(), "receipt is not for this batch"
+    # the verifier generated from the real receipt must be the one in the settle leaves since genesis
+    gen, vscript_r, _ = verifier_leaf.verifier(verifier_leaf.BridgeStatement(receipt))
+    assert vscript_r == st["vscript"], "receipt constants differ from the predicted statement"
+    return verifier_leaf.g.build_witness(gen, receipt, seal), {
+        "pi": pi.hex(), "receipt_claim": receipt["claim_digest"], "control_root": receipt["control_root"],
+        "inner_control_root": receipt["inner_control_root"],
+        "stats": json.loads((rdir / "stats.json").read_text()) if (rdir / "stats.json").exists() else None,
+        "proving": prove_time(time_file)}
+
+
+def chain_da(rt, txids):
+    """The DA blobs as anyone reads them from a node: genesis's OP_RETURN, then each settlement's DA item, 17th from
+    the end of the head input's witness (Bridge.settle_tx)."""
+    g, *settlements = (rt.cli("getrawtransaction", t, "1") for t in txids)
+    ret = bytes.fromhex(g["vout"][1]["scriptPubKey"]["hex"])
+    return [ret[3:] if ret[1] == 0x4c else ret[4:]] + [bytes.fromhex(s["vin"][0]["txinwitness"][-17]) for s in settlements]
 
 
 # ---------------------------------------------------------------------------------------------
@@ -93,10 +149,7 @@ def prepare(d):
         args = (bridge.bid, bridge.head.side, bridge.head.utxo.value, bridge.head.seq, batch)
         t1, tr1 = ledger.run_program(*args)
         pi = transactions.pi_of(bridge.bid, tr1.th())
-        (d / "input.bin").write_bytes(ledger.encode(*args))
-        ex = json.loads(subprocess.run([str(HOST), "exec", str(d / "input.bin")], capture_output=True, text=True,
-                                       check=True).stdout.strip().splitlines()[-1])
-        assert ex["ok"] and ex["journal"] == pi.hex(), ex
+        ex = execute(d / "input.bin", args, pi)
         state = {"bridge": bridge, "ws": ws, "batch": batch, "t1": t1, "tr1": tr1, "du": (du1, du2), "image_id": img,
                  "keys": (A, Bk, C, OPB), "log": live_runs.LOG, "exec": ex}
         (d / "state.pkl").write_bytes(pickle.dumps(state))
@@ -120,29 +173,11 @@ def prove_time(path):
 
 
 def finish(d):
-    st = pickle.loads((d / "state.pkl").read_bytes())
+    st = resume(d, "state.pkl")
     bridge, ws, tr1, t1 = st["bridge"], st["ws"], st["tr1"], st["t1"]
-    A, Bk, C, OPB = st["keys"]
-    live_runs.LOG[:] = st["log"]
-    img = st["image_id"]
-    assert image_id() == img, "the guest was rebuilt since prepare: its image ID changed"
-    vscript = verifier_leaf.real_verifier(img)
-    covenants.use_side_system(ledger.REQ_LEN, vscript)
-    i = bridge.inst
-    assert covenants.Instance(i.gen, i.operator_pk, i.T_op, i.K).head_root == i.head_root
-    rdir = d / "receipt"
-    receipt = json.loads((rdir / "receipt.json").read_text())
-    seal = (rdir / "seal.bin").read_bytes()
     pi = transactions.pi_of(bridge.bid, tr1.th())
-    assert receipt["claim"]["pre"] == img.hex() and receipt["journal"] == pi.hex(), "receipt is not for this batch"
-    # the verifier generated from the real receipt must be the one in the settle leaves since genesis
-    gen, vscript_r, _ = verifier_leaf.verifier(verifier_leaf.BridgeStatement(receipt))
-    assert vscript_r == vscript, "receipt constants differ from the predicted statement"
-    items = verifier_leaf.g.build_witness(gen, receipt, seal)
-    out = {"image_id": img.hex(), "pi": pi.hex(), "receipt_claim": receipt["claim_digest"],
-           "control_root": receipt["control_root"], "inner_control_root": receipt["inner_control_root"],
-           "stats": json.loads((rdir / "stats.json").read_text()) if (rdir / "stats.json").exists() else None,
-           "proving": prove_time(d / "prove-time.txt")}
+    items, record = load_proof(d / "receipt", st, pi, d / "prove-time.txt")
+    out = {"image_id": st["image_id"].hex(), **record}
     rt = node(d)
     rt.start(fresh=False)
     net = live_runs.Network(rt, rt.wallet, rt.mine)
@@ -175,7 +210,86 @@ def finish(d):
             out["old_root_check"] = json.loads(chk.read_text())
         out["transactions"] = live_runs.LOG
         OUT.write_text(json.dumps(out, indent=1, default=str) + "\n")
+        (d / "exit.pkl").write_bytes(pickle.dumps({"bridge": bridge, "ws": ws, "keys": st["keys"], "log": live_runs.LOG,
+                                                   "image_id": st["image_id"],
+                                                   "txids": [bridge.head.G.txid_hex, S1.txid_hex]}))
         print("done ->", OUT)
+    finally:
+        rt.stop()
+
+
+# ---------------------------------------------------------------------------------------------
+def exit_prepare(d):
+    st = resume(d, "exit.pkl")
+    bridge, ws = st["bridge"], st["ws"]
+    A, _, C, _ = st["keys"]
+    rt = node(d)
+    rt.start(fresh=False)
+    net = live_runs.Network(rt, rt.wallet, rt.mine)
+    try:
+        # the operator is gone: from here on nothing comes from it
+        h = bridge.head
+        tree = ledger.replay_da(8, chain_da(rt, st["txids"]))
+        assert tree.root()[0] == h.state[32:64], "DA replay mismatch"
+
+        def post(n, key, label):
+            _, bal, nonce = tree.leaves[tree.by_pk[key[1]]]
+            return live_runs.request(net, bridge, ws[n], key, bal, nonce, covenants.REQ_MIN, label, mine=n == "alice")[:2]
+        rc, qc = post("carol", C, "forced request: carol's whole balance")
+        ra, qa = post("alice", A, "forced request: alice's whole balance")
+        st["req_height"] = net.height()
+        benef = live_runs.l2("watcher")[1]
+        args2 = (bridge.bid, tree, h.utxo.value, h.seq, ledger.Batch(requests=[(rc.outpoint36, rc.value, qc)], beneficiary=benef))
+        t2, tr2 = ledger.run_program(*args2)
+        args3 = (bridge.bid, t2, tr2.new_value, h.seq + 1, ledger.Batch(requests=[(ra.outpoint36, ra.value, qa)], beneficiary=benef))
+        t3, tr3 = ledger.run_program(*args3)
+        assert tr2.request_results == tr3.request_results == ["honoured"], (tr2.request_results, tr3.request_results)
+        ex = [execute(d / f"exit-{n}.bin", a, transactions.pi_of(bridge.bid, tr.th()))
+              for n, a, tr in (("forced", args2, tr2), ("any", args3, tr3))]
+        st |= {"forced": (t2, tr2, rc), "any": (t3, tr3, ra), "log": live_runs.LOG}
+        (d / "exit.pkl").write_bytes(pickle.dumps(st))
+        print(json.dumps({"cycles_user": [e["cycles_user"] for e in ex], "segments": [e["segments"] for e in ex]}))
+        print(f"\nnext:  prove {d / 'exit-forced.bin'} and {d / 'exit-any.bin'}\nthen:  python3 {__file__} exit-finish {d}")
+    finally:
+        rt.stop()
+
+
+def exit_finish(d):
+    st = resume(d, "exit.pkl")
+    bridge, ws = st["bridge"], st["ws"]
+    w = ws["watcher"]
+    (t2, tr2, rc), (t3, tr3, ra) = st["forced"], st["any"]
+    out = {"image_id": st["image_id"].hex()}
+    items = {}
+    for n, tr in (("forced", tr2), ("any", tr3)):
+        items[n], out[n] = load_proof(d / f"receipt-{n}", st, transactions.pi_of(bridge.bid, tr.th()),
+                                      d / f"prove-time-{n}.txt")
+    rt = node(d)
+    rt.start(fresh=False)
+    net = live_runs.Network(rt, rt.wallet, rt.mine)
+    try:
+        def settle(mode, tr, ru, t, label, early, wait):
+            """Refused while its timer runs (`early`), then accepted in the block after height `wait`."""
+            Sx, Sxs, _ = bridge.settle_tx(tr, [], [ru], w, height=net.height(), mode=mode, proof=items[mode])
+            net.send(early, Sx, Sxs, expect_ok=False, give_back=w)
+            rt.mine(max(0, wait - net.height()))
+            S, Ss, adv = bridge.settle_tx(tr, [], [ru], w, height=net.height(), mode=mode, side=t, proof=items[mode])
+            r = out[mode]["S"] = net.send(label, S, Ss, da_bytes=len(tr.da))
+            bridge.advance(S, *adv)
+            bridge.head.born = r["height"]
+            w.coins.append(transactions.utxo_of(S, len(S.vout) - 1))
+            return S
+
+        S2 = settle("forced", tr2, rc, t2, "S2 settle_forced by a watcher with a RISC Zero receipt: pays carol, no operator",
+                    "NEG settle_forced before the request is K blocks old", st["req_height"] + bridge.K - 1)
+        S3 = settle("any", tr3, ra, t3, "S3 settle_any by a watcher with a RISC Zero receipt: pays alice, no operator",
+                    "NEG settle_any before T_op", bridge.head.born + bridge.T_op - 1)
+        rebuilt = ledger.replay_da(8, chain_da(rt, [*st["txids"], S2.txid_hex, S3.txid_hex]))
+        assert rebuilt.root() == t3.root(), "DA replay mismatch"
+        out["da_replay_root_matches"] = True
+        out["transactions"] = live_runs.LOG
+        OUT_EXITS.write_text(json.dumps(out, indent=1, default=str) + "\n")
+        print("done ->", OUT_EXITS)
     finally:
         rt.stop()
 
@@ -183,4 +297,5 @@ def finish(d):
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     target = Path(sys.argv[2]) if len(sys.argv) > 2 else HERE / "build/regtest-real"
-    {"prepare": prepare, "finish": finish}.get(cmd, lambda _: sys.exit(__doc__))(target)
+    {"prepare": prepare, "finish": finish, "exit-prepare": exit_prepare,
+     "exit-finish": exit_finish}.get(cmd, lambda _: sys.exit(__doc__))(target)

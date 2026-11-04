@@ -1,0 +1,231 @@
+{
+ "image_id": "2f5b61b0269834a44b0af0962afc65a47f941c96cdc6fb0dab53ccceb9076886",
+ "forced": {
+  "pi": "f0b6a6cea861d65838bfb238feb4c6e2e0fac2c31f405e53e30faf36dacde84a",
+  "receipt_claim": "e26edd2fbe4b14bfcdea2973d7d99adf417140d9ef91d7a35ecaf58bcee1a7d5",
+  "control_root": "ad38413aec70f8b75cb9eddffe2185168a942fa0883c4da459a81208b18bffe4",
+  "inner_control_root": "a54dc85ac99f851c92d7c96d7318af41dbe7c0194edfcc37eb4d422a998c1f56",
+  "stats": {
+   "cycles_total": 524288,
+   "cycles_user": 404048,
+   "identity_sha256_padded_seconds": 8.526045375,
+   "image_id": "2f5b61b0269834a44b0af0962afc65a47f941c96cdc6fb0dab53ccceb9076886",
+   "lift_join_seconds": 16.560075083,
+   "seal_words": 55667,
+   "segment_proving_seconds": 68.600724958,
+   "segments": 1
+  },
+  "proving": {
+   "wall_seconds": 93.72,
+   "user_cpu_seconds": 621.49,
+   "peak_memory_bytes": 4944433352,
+   "machine": "Apple M4 Pro, CPU only (RISC0_SKIP_METAL)"
+  },
+  "S": {
+   "label": "S2 settle_forced by a watcher with a RISC Zero receipt: pays carol, no operator",
+   "txid": "6bca88ea99edc748150e4147229b51eaff5d2dc3dfba1c054fe5546d38014d64",
+   "weight": 311265,
+   "vsize": 77817,
+   "varops": 1860911481,
+   "varops_budget": 3109350000,
+   "consensus_error": null,
+   "accepted": true,
+   "reject": null,
+   "network": "regtest",
+   "da_bytes": 100,
+   "height": 119
+  }
+ },
+ "any": {
+  "pi": "a63c8b1d868240fa6976b8fab4b3f9703e7da6848c758b05e704a54b27d8da8a",
+  "receipt_claim": "e0bd72ac42aa46527ee86b9cdfd05afb59c204b9e743285adf52b9bf6c9776e7",
+  "control_root": "ad38413aec70f8b75cb9eddffe2185168a942fa0883c4da459a81208b18bffe4",
+  "inner_control_root": "a54dc85ac99f851c92d7c96d7318af41dbe7c0194edfcc37eb4d422a998c1f56",
+  "stats": {
+   "cycles_total": 524288,
+   "cycles_user": 419506,
+   "identity_sha256_padded_seconds": 8.920108084,
+   "image_id": "2f5b61b0269834a44b0af0962afc65a47f941c96cdc6fb0dab53ccceb9076886",
+   "lift_join_seconds": 16.718594917,
+   "seal_words": 55667,
+   "segment_proving_seconds": 71.572497625,
+   "segments": 1
+  },
+  "proving": {
+   "wall_seconds": 97.24,
+   "user_cpu_seconds": 618.07,
+   "peak_memory_bytes": 4880879744,
+   "machine": "Apple M4 Pro, CPU only (RISC0_SKIP_METAL)"
+  },
+  "S": {
+   "label": "S3 settle_any by a watcher with a RISC Zero receipt: pays alice, no operator",
+   "txid": "8a94a0ff894c2953f1fdce550b2b80db910e7d45f49785ecfb4ff48167f05a72",
+   "weight": 311280,
+   "vsize": 77820,
+   "varops": 1860807399,
+   "varops_budget": 3109500000,
+   "consensus_error": null,
+   "accepted": true,
+   "reject": null,
+   "network": "regtest",
+   "da_bytes": 100,
+   "height": 122
+  }
+ },
+ "da_replay_root_matches": true,
+ "transactions": [
+  {
+   "label": "genesis (settle leaves with the real verifier)",
+   "txid": "52b19024375fe3663a202701dedd6ec3f679959bed83ac9af6a53ef3fac53285",
+   "weight": 872,
+   "vsize": 218,
+   "varops": 0,
+   "varops_budget": 0,
+   "consensus_error": null,
+   "accepted": true,
+   "reject": null,
+   "network": "regtest",
+   "height": 112
+  },
+  {
+   "label": "deposit alice 200k",
+   "txid": "d529937c8e1f6fd2bc3b2fed5b98b947b13ba06bf8b8659be166059087892d3e",
+   "weight": 616,
+   "vsize": 154,
+   "varops": 0,
+   "varops_budget": 0,
+   "consensus_error": null,
+   "accepted": true,
+   "reject": null,
+   "network": "regtest"
+  },
+  {
+   "label": "deposit bob 150k",
+   "txid": "937a31656cd8e6ab99b95a150d0050b21f303e47faf01c516d99c1656596c2ff",
+   "weight": 616,
+   "vsize": 154,
+   "varops": 0,
+   "varops_budget": 0,
+   "consensus_error": null,
+   "accepted": true,
+   "reject": null,
+   "network": "regtest",
+   "height": 113
+  },
+  {
+   "label": "NEG S1 with the receipt of another transition",
+   "txid": "78d2fa8d7b66bf819926f50f811bf598361f006ebec45696b104dbdaf1784bfd",
+   "weight": 311739,
+   "vsize": 77935,
+   "varops": null,
+   "varops_budget": 3113590000,
+   "consensus_error": "VERIFY",
+   "accepted": false,
+   "reject": "mempool-script-verify-flag-failed (Script failed an OP_VERIFY operation)",
+   "network": "regtest"
+  },
+  {
+   "label": "NEG S1 with a receipt made under the old control root 5edc9538",
+   "txid": "4f0c9e2df2b23478d459ff52ca25706cc600dbe8384a652e05520b7ffddd47cb",
+   "weight": 311739,
+   "vsize": 77935,
+   "varops": null,
+   "varops_budget": 3113590000,
+   "consensus_error": "VERIFY",
+   "accepted": false,
+   "reject": "mempool-script-verify-flag-failed (Script failed an OP_VERIFY operation)",
+   "network": "regtest"
+  },
+  {
+   "label": "S1 settlement with the RISC Zero receipt (operator; 2 deposits, 1 transfer, 1 withdrawal paying bob 30k; no oracle)",
+   "txid": "9b52f9d329129249c23b5eb6ec4e51c29a66c48b0736096f288df27471cb6f59",
+   "weight": 311739,
+   "vsize": 77935,
+   "varops": 1863008701,
+   "varops_budget": 3113590000,
+   "consensus_error": null,
+   "accepted": true,
+   "reject": null,
+   "network": "regtest",
+   "da_bytes": 148,
+   "height": 114
+  },
+  {
+   "label": "forced request: carol's whole balance",
+   "txid": "6551543a431854b418013ce7e3687e878e7ba891d20c21f1a2727cb99669791e",
+   "weight": 616,
+   "vsize": 154,
+   "varops": 0,
+   "varops_budget": 0,
+   "consensus_error": null,
+   "accepted": true,
+   "reject": null,
+   "network": "regtest"
+  },
+  {
+   "label": "forced request: alice's whole balance",
+   "txid": "145e8959856e4ce6e2c1697c22cfd687484581b4029a7474b3b6be1d501c511f",
+   "weight": 616,
+   "vsize": 154,
+   "varops": 0,
+   "varops_budget": 0,
+   "consensus_error": null,
+   "accepted": true,
+   "reject": null,
+   "network": "regtest",
+   "height": 115
+  },
+  {
+   "label": "NEG settle_forced before the request is K blocks old",
+   "txid": "88dd113f371f83a81153b2abc2f4084c90598fa427545a6109192206f1b02a83",
+   "weight": 311265,
+   "vsize": 77817,
+   "varops": 1860911481,
+   "varops_budget": 3109350000,
+   "consensus_error": null,
+   "accepted": false,
+   "reject": "non-BIP68-final",
+   "network": "regtest"
+  },
+  {
+   "label": "S2 settle_forced by a watcher with a RISC Zero receipt: pays carol, no operator",
+   "txid": "6bca88ea99edc748150e4147229b51eaff5d2dc3dfba1c054fe5546d38014d64",
+   "weight": 311265,
+   "vsize": 77817,
+   "varops": 1860911481,
+   "varops_budget": 3109350000,
+   "consensus_error": null,
+   "accepted": true,
+   "reject": null,
+   "network": "regtest",
+   "da_bytes": 100,
+   "height": 119
+  },
+  {
+   "label": "NEG settle_any before T_op",
+   "txid": "ee0f8872f5249728897493d8ed2bcfb5f0b344a2f4b19c7b0ad8a34055f9a64d",
+   "weight": 311280,
+   "vsize": 77820,
+   "varops": 1860807399,
+   "varops_budget": 3109500000,
+   "consensus_error": null,
+   "accepted": false,
+   "reject": "non-BIP68-final",
+   "network": "regtest"
+  },
+  {
+   "label": "S3 settle_any by a watcher with a RISC Zero receipt: pays alice, no operator",
+   "txid": "8a94a0ff894c2953f1fdce550b2b80db910e7d45f49785ecfb4ff48167f05a72",
+   "weight": 311280,
+   "vsize": 77820,
+   "varops": 1860807399,
+   "varops_budget": 3109500000,
+   "consensus_error": null,
+   "accepted": true,
+   "reject": null,
+   "network": "regtest",
+   "da_bytes": 100,
+   "height": 122
+  }
+ ]
+}

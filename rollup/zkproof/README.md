@@ -8,9 +8,9 @@ This folder holds the side system's state-transition program in Rust (`core/`), 
 - **From gsr-tooling** (`projects/gsr-tooling` @ 6bafd3b): `gsr anchor` and `gsr compress`, which shrink the generated verifier (`gsr-bridge/gsrlib/__init__.py::gsr_compress`).
 - **RISC Zero:** v3.0.6 with gsr-stark-verifier's `risc0-v3.0.6.patch`, checked out at `projects/risc0-stock`. The guest uses RISC Zero's sha2, k256 and crypto-bigint forks.
 
-**Status (2026-11-03)**
+**Status (2026-11-04)**
 - Q1 is closed on regtest, with the verifier in a separate transaction V at the time. Since D-3 the verifier runs inside the settlement; it passes consensus there on a real seal (below).
-- Since gsr-bridge D-34 (proof-only exits), D-38 (instance constants in the leaves) and D-39 (the review 3 fixes) the guest is unchanged (same image ID), but the leaves, and so every `bridge_id` and `pi`, changed; `regtest_one_batch.py` was rerun with a real receipt, now verified inside the settlement (below). Exits without the operator are forced settlements, each with its own proof; they use the same verifier and are exercised with the stand-in in `rollup/tests/live_runs.py`.
+- Since gsr-bridge D-34 (proof-only exits), D-38 (instance constants in the leaves) and D-39 (the review 3 fixes) the guest is unchanged (same image ID), but the leaves, and so every `bridge_id` and `pi`, changed; `regtest_one_batch.py` was rerun with a real receipt, now verified inside the settlement (below). Exits without the operator are settlements with a proof of their own: `settle_forced` and `settle_any` have both run with real receipts (below), and `rollup/tests/live_runs.py` covers their cases with the stand-in.
 - The verifier pins RISC Zero's stock inner control root `a54dc85a…1f56`. No local recursion program, such as privacy-rollup's `resolve_zk`, is under it.
 - Every regtest run proves its batches for real.
 - The guest's image ID does not depend on where the folders sit (see "Reproducible image ID").
@@ -25,16 +25,29 @@ This folder holds the side system's state-transition program in Rust (`core/`), 
 | The same with the twin leaf, on a real seal | 310,010 WU. Consensus pass: 1,857,346,974 of 3,097,300,000 varops (60.0%); unrolled script 3,391,691 B (85% of 4 MB) |
 | The same with the stand-in | 3,370 WU, so the verifier adds 306,605 WU |
 
-**One batch with a real receipt, verifier in the settlement** (`regtest_one_batch.py`, 2026-11-03, after gsr-bridge D-39 →
+**One batch with a real receipt, verifier in the settlement** (`regtest_one_batch.py`, 2026-11-04, after gsr-bridge D-39 →
 `measurements/zkproof_regtest.json`)
 
 | | Result |
 |---|---|
-| Proof | 674,856 cycles, 1 segment, **104.4 s** wall: segment 88.9 s, lift/join 9.9 s, `identity_sha256_padded` 5.6 s. Peak memory 9.8 GB. Verified natively. |
-| Receipt | Claim `5e7abda6…f98d`. Inner control root `a54dc85a…1f56`, as predicted: the leaf regenerated from the receipt equals the one committed at genesis. |
-| S1 (operator; 2 deposits, 1 transfer, 1 withdrawal paying bob 30k) | **311,739 WU**. 1,863,120,857 of 3,113,590,000 varops (59.8%). Mined at height 114 under standard policy. |
+| Proof | 667,591 cycles, 1 segment, **181.3 s** wall (104.4 s in the run before; wall time depends on what else the machine runs): segment 156.8 s, lift/join 16.2 s, `identity_sha256_padded` 8.3 s. Peak memory 9.8 GB. Verified natively. |
+| Receipt | Claim `0883fdcd…7a12`. Inner control root `a54dc85a…1f56`, as predicted: the leaf regenerated from the receipt equals the one committed at genesis. |
+| S1 (operator; 2 deposits, 1 transfer, 1 withdrawal paying bob 30k) | **311,739 WU**. 1,863,008,701 of 3,113,590,000 varops (59.8%). Mined at height 114 under standard policy. |
 | Altered S1 | **Both rejected**, by mempool and consensus (`OP_VERIFY`): the receipt of another transition (only the beneficiary differs), and a receipt made under the old root `5edc9538…5b01`. |
 | DA | The tree rebuilt from the genesis OP_RETURN and S1's DA blob has S1's root. |
+
+**Exits without the operator, real receipts** (`regtest_one_batch.py exit-prepare` and `exit-finish`, 2026-11-04 →
+`measurements/zkproof_exits.json`)
+
+| | `settle_forced` (S2) | `settle_any` (S3) |
+|---|---|---|
+| Settler | A watcher with no operator key, K blocks after the request | The same watcher, `T_op` blocks after S2 |
+| Pays | Carol's whole balance, 50,000 sats, to Carol's L1 address | Alice's whole balance, 150,000 sats, to Alice's L1 address |
+| Proof | 404,048 cycles, 1 segment, **93.7 s** wall, peak memory 4.9 GB | 419,506 cycles, 1 segment, **97.2 s** wall, peak memory 4.9 GB |
+| Settlement | **311,265 WU**. 1,860,911,481 of 3,109,350,000 varops (59.8%). Mined at height 119 under standard policy | **311,280 WU**. 1,860,807,399 of 3,109,500,000 varops (59.8%). Mined at height 122 under standard policy |
+| Too early | Refused, non-BIP68-final: the request is younger than K | Refused, non-BIP68-final: the head is younger than `T_op` |
+
+The watcher rebuilds the tree from what the node serves: genesis's OP_RETURN and the DA item in each settlement's witness. After S3 the same replay gives S3's root.
 
 Earlier runs, with the verifier in a separate transaction V and the freezes (before D-3 and D-34), are at tag
 `research-record`: the code they ran and their measurements.
@@ -93,7 +106,7 @@ Still assumed: the same toolchain (`rust-toolchain.toml`, the RISC Zero toolchai
 | `difftest.py` | Differential test: native run against the guest (executor) → `measurements/zkproof_difftest.json` |
 | `verifier.py` | The RISC Zero verifier for the bridge's verifier slot (gsr-bridge INTERFACE.md), bound to `pi`: Ekrem's generator in covenant mode, then `gsr anchor` and `gsr compress`; `real_verifier(image_id)`. Not rollup-specific; moved here from gsr-bridge's `bridge/verifier.py` (gsr-bridge D-37) |
 | `verifier_leaf.py` | Measures the settlement with the real verifier (real and twin) and runs the old-root check |
-| `regtest_one_batch.py` | Two-phase regtest run with one real receipt |
+| `regtest_one_batch.py` | Regtest runs with real receipts: an operator's settlement, then `settle_forced` and `settle_any` by a watcher |
 | `fixtures/receipt-5edc9538/` | The first run's receipt (old inner root), which the verifier must reject |
 | `risc0-skip-metal.patch` | Applied to `projects/risc0-stock`: lets the build skip Metal kernels with `RISC0_SKIP_METAL=1` (CPU-only proving). It touches no recursion program. |
 
@@ -108,6 +121,10 @@ python3 verifier_leaf.py old-root      # old receipt against the old and the sto
 python3 regtest_one_batch.py prepare   # genesis with the real verifier in the settle leaves, 2 deposits, input.bin
 /usr/bin/time -l target/release/bridge-host prove build/regtest-real/input.bin build/regtest-real/receipt 2> build/regtest-real/prove-time.txt
 python3 regtest_one_batch.py finish    # 2 altered settlements rejected → S1 with the receipt (pays bob) → DA replay
+python3 regtest_one_batch.py exit-prepare   # operator gone: tree rebuilt from the node, 2 forced requests, exit-forced.bin, exit-any.bin
+/usr/bin/time -l target/release/bridge-host prove build/regtest-real/exit-forced.bin build/regtest-real/receipt-forced 2> build/regtest-real/prove-time-forced.txt
+/usr/bin/time -l target/release/bridge-host prove build/regtest-real/exit-any.bin build/regtest-real/receipt-any 2> build/regtest-real/prove-time-any.txt
+python3 regtest_one_batch.py exit-finish    # S2 settle_forced pays carol → S3 settle_any pays alice → DA replay
 ```
 
 The regtest node is private (gsr-net binary, `-acceptnonstdtxn=0`), ports 28843/28844. `regtest_all_runs.py`, which replayed `live_runs.py`'s scenarios with a real proof per settlement (`measurements/zkproof_live_*.json`), was removed with the freezes it exercised (D-34; in git at tag `research-record`).
