@@ -6,7 +6,7 @@ signed withdrawals. Every batch is proven with RISC Zero and verified in Script 
 know any of this: the rollup is one side system behind its interface (`gsr-bridge/docs/INTERFACE.md`).
 
 Exits need no operator: a user posts a forced request, and anyone with a prover and the chain's data settles it
-once it is `K` blocks old (`settle_forced`). A one-segment batch proves in ≈ 94 s on an M4 Pro CPU (measured).
+once it is `K` blocks old (`settle_forced`). A one-segment batch proves in about a minute on an M4 Pro (measured).
 
 ## Branch `scale`
 
@@ -21,6 +21,7 @@ verifier). `git diff main..scale` shows the whole difference.
 | Batch signature check (9c95028), then two cycle passes (cd09afb, 36f6269) | 31,894 cycles per transfer in a batch of 1,024 (`main`: 379,276) |
 | The final proof with 18 queries at inverse rate 16 (blowup 2⁴), 28-bit grinding and 26-byte digests ([rollup/zkproof/](rollup/zkproof/README.md#fri-parameters-of-the-final-proof-branch-scale)) | The verifier adds 168,623 WU to a settlement (`main`: 306,605); a real S1 weighs 173,615 WU (311,584) and was mined on regtest; conjectured soundness 100 bits by the query formula, as stock |
 | Shared verifier transaction V (Q13/Q14, 667b351, d0d9a5c, dce70bd; the bridge's part on gsr-bridge `scale`, SPEC §5.1): the aggregation guest `aggregate.rs`, `bridge-host agg-prove`, `program_id` = the image ID | Real proofs on regtest (`regtest_shared.py` → `measurements/zkproof_shared.json`): one V of 169,913 WU certifies the batches of two bridges, whose settlements weigh 6,170 and 5,344 WU; all mined. At 32 claims per V, S1's batch costs 13,073 WU instead of 173,615 (derived) |
+| Proving on the Apple GPU ([rollup/zkproof/](rollup/zkproof/README.md#proving-on-the-apple-gpu-branch-scale)) | 0.70 transfers per second per M4 Pro in a batch of 1,024, about 3× the CPU; about 800 M4 Pros for a full block |
 
 At the consensus limit, one settlement filling a 4 MWU block carries 341,518 transfers between existing accounts
 (11.7 WU each, derived from the measured DA sizes; the block-sized settlement itself passes gsr consensus with the

@@ -2,15 +2,15 @@
  "image_id": "39e4ff42f8a5a72c14003a7a983eab5317da97e9a2470f28af3e5f39d5e00df5",
  "aggregation_image_id": "9862e642cac941f0d9923100122f3217cf5e76b05bf761cc982918007df6d55d",
  "claims": [
-  "0e18ca8f8f147b153de4acc55fdac88631fd2482e447a2a47630061d53de2e2f",
-  "19c483fcbb638df00216f2eaf1532d12aeff2ded1b8ce91d83e6e08813c609ab"
+  "a00b5d4894506bec58fd0d62c41575f8aa633693cb76821798a798f229def3ee",
+  "dc5eb649af2877088a69e03c0f5ff7bd9e4bb9ee1f996b581584129a4b468c88"
  ],
- "aggregation_receipt_claim": "52444cc74b2ba4ad1e36d47c48e784945618b8cc0d564bd64aedc46830dd8129",
+ "aggregation_receipt_claim": "d06ce689f87ab1acb3c0e8dd800e18ca2744d37d0f43fea9a36fb31e41916888",
  "control_root": "0917c2bbb153de28cd26a5702459e5fca5071d3fd6c65421d0fa000000000000",
  "inner_control_root": "a54dc85ac99f851c92d7c96d7318af41dbe7c0194edfcc37eb4d422a998c1f56",
  "hashfn": "sha-256-padded-t26",
  "stats": {
-  "aggregate_succinct_seconds": 35.569102,
+  "aggregate_succinct_seconds": 9.915626375,
   "cycles_total": 65536,
   "cycles_user": 18337,
   "fri_params": {
@@ -21,31 +21,32 @@
    "pow_bits": 28,
    "queries": 18
   },
+  "hal": "metal",
   "hashfn": "sha-256-padded-t26",
-  "identity_sha256_padded_seconds": 47.057668042,
+  "identity_sha256_padded_seconds": 24.742869625,
   "image_id": "9862e642cac941f0d9923100122f3217cf5e76b05bf761cc982918007df6d55d",
   "seal_words": 25076,
   "segments": 1,
   "settlements": [
    {
-    "cycles_user": 368995,
+    "cycles_user": 372300,
     "input": "rollup/zkproof/build/regtest-shared/input_a.bin",
-    "seconds": 51.944481041,
+    "seconds": 18.770758375,
     "segments": 1
    },
    {
-    "cycles_user": 302379,
+    "cycles_user": 311408,
     "input": "rollup/zkproof/build/regtest-shared/input_b.bin",
-    "seconds": 51.982307,
+    "seconds": 18.654904584,
     "segments": 1
    }
   ]
  },
  "proving": {
-  "wall_seconds": 186.59,
-  "user_cpu_seconds": 1802.29,
-  "peak_memory_bytes": 4902277200,
-  "machine": "Apple M4 Pro, CPU only (RISC0_SKIP_METAL)"
+  "wall_seconds": 72.11,
+  "user_cpu_seconds": 640.53,
+  "peak_memory_bytes": 5057826560,
+  "machine": "Apple M4 Pro"
  },
  "aggregation_verifier": {
   "bytes": 77303,
@@ -95,10 +96,10 @@
  "settle_op_shared_bytes": 2107,
  "V": {
   "label": "V (verify2): the aggregation receipt certifies both settlements",
-  "txid": "0e397c1513c38b105dc2d1f507fedf81c80775ad39b659f7ce9d59610e322439",
+  "txid": "e2902f3733111cd87e12eb270f75f81d86c79e612ca002fc77c5c332e703159a",
   "weight": 169913,
   "vsize": 42479,
-  "varops": 1126191502,
+  "varops": 1126146770,
   "varops_budget": 1698630000,
   "consensus_error": null,
   "accepted": true,
@@ -108,7 +109,7 @@
  },
  "S_A": {
   "label": "S_A settle_op_shared: its certificate instead of a proof",
-  "txid": "ffd6aab8cff7844f0c42a40d4ea6ab3ea6cd92146f6542f5fcf733a91b80c30b",
+  "txid": "e142ab89bef2e76d9b5018213a1501858f51c882128673a5147a95159ccee32c",
   "weight": 6170,
   "vsize": 1543,
   "varops": 15618674,
@@ -122,7 +123,7 @@
  },
  "S_B": {
   "label": "S_B settle_op_shared: its certificate instead of a proof",
-  "txid": "ab33e2532f25f5a1ef0f43770c04ed5ddb0eb2f364d9bbfbe486a2b399adc5e5",
+  "txid": "f5daa6ad78dcee5a64f35db4300a42b16b8607c866532dca6f3dc58a5f408bd5",
   "weight": 5344,
   "vsize": 1336,
   "varops": 12798111,
@@ -143,7 +144,7 @@
  "transactions": [
   {
    "label": "genesis of bridge A (real verifier; shared leaves)",
-   "txid": "fcf2e7e43d1622f6dcbf7c90b13c00bb176173b68234ac96aeada2bd2742c43b",
+   "txid": "090e573cb4b7ac4f458333087f724b57802ced6cc4a3fe05956df3e6d34197ac",
    "weight": 812,
    "vsize": 203,
    "varops": 0,
@@ -156,7 +157,7 @@
   },
   {
    "label": "genesis of bridge B (real verifier; shared leaves)",
-   "txid": "0ea67a9f60741edc743014caa352978c4e18b61001f0b39850404bb87d1b7c2b",
+   "txid": "b675508608b16ccb085dd1dbf3e2aa74e38d3433182824d875959dc4ae9123fa",
    "weight": 812,
    "vsize": 203,
    "varops": 0,
@@ -169,7 +170,7 @@
   },
   {
    "label": "deposit alice 200k to bridge A",
-   "txid": "5e557e4ebb2eca9b42253cd290f48121500ec938b38521eb5a6bf181ecf58adc",
+   "txid": "fe798171e21edc60166c5e3a3be6dbc27043708979cd4648aa3a9b02714b49ce",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -181,7 +182,7 @@
   },
   {
    "label": "deposit bob 150k to bridge A",
-   "txid": "bb4b89f89cd655ee8a336223bc5da9914c7193cf501fde4b2125a34319a620d6",
+   "txid": "e49891a7d42dddd28092ba049205a6554948a1fa84cce586a8756a3bcb601da4",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -193,7 +194,7 @@
   },
   {
    "label": "deposit carol 120k to bridge B",
-   "txid": "a05e51bc049e0908bbadf2913b25b5a875a1db5436ce6698d9388b920d46238b",
+   "txid": "0dcfa7930fe51e2744f8af4cfb2ec2ab23ef505f0292efe2fc1e617aa40ecbac",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -205,7 +206,7 @@
   },
   {
    "label": "G_v: the prover's VSPK (VERIFY_ROOT fixed before any proof exists)",
-   "txid": "f4c3adc42c138a6f2f5486f0d269222caf18c3194cceeea5e417cdbc3ffa6ef1",
+   "txid": "0e28892b1432194a218ce0060a0051f57e4f4a188de3bb715a6c6e5d9561b74b",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -218,7 +219,7 @@
   },
   {
    "label": "NEG V with the two claims swapped",
-   "txid": "d003498ea47601b4657a5fb95d13c814a2cf0347985764a7b48ccc83ba8c2de4",
+   "txid": "efa2e708c12d552e4bba159c1009aabf2c53d59c99437b3514071fd9815e0c8d",
    "weight": 169913,
    "vsize": 42479,
    "varops": null,
@@ -230,7 +231,7 @@
   },
   {
    "label": "NEG V with one claim altered",
-   "txid": "d49d38da683dedb44fa706c087fa2f38d1808965650088a159482fb98a0c1317",
+   "txid": "9ee321226339329397da60f306c650a2408095b05309da453208752ce29e2437",
    "weight": 169913,
    "vsize": 42479,
    "varops": null,
@@ -242,10 +243,10 @@
   },
   {
    "label": "V (verify2): the aggregation receipt certifies both settlements",
-   "txid": "0e397c1513c38b105dc2d1f507fedf81c80775ad39b659f7ce9d59610e322439",
+   "txid": "e2902f3733111cd87e12eb270f75f81d86c79e612ca002fc77c5c332e703159a",
    "weight": 169913,
    "vsize": 42479,
-   "varops": 1126191502,
+   "varops": 1126146770,
    "varops_budget": 1698630000,
    "consensus_error": null,
    "accepted": true,
@@ -255,7 +256,7 @@
   },
   {
    "label": "NEG S_A with bridge B's certificate",
-   "txid": "8770441f9d091ffd5ee829f2441f7a4def654fd8d0ca3daab2b4137ba04c3b2b",
+   "txid": "cff7b58d2c17b8ea1f21bd6d3e54f04df41876869281647456692df13bd9e99a",
    "weight": 6170,
    "vsize": 1543,
    "varops": null,
@@ -267,7 +268,7 @@
   },
   {
    "label": "S_A settle_op_shared: its certificate instead of a proof",
-   "txid": "ffd6aab8cff7844f0c42a40d4ea6ab3ea6cd92146f6542f5fcf733a91b80c30b",
+   "txid": "e142ab89bef2e76d9b5018213a1501858f51c882128673a5147a95159ccee32c",
    "weight": 6170,
    "vsize": 1543,
    "varops": 15618674,
@@ -281,7 +282,7 @@
   },
   {
    "label": "S_B settle_op_shared: its certificate instead of a proof",
-   "txid": "ab33e2532f25f5a1ef0f43770c04ed5ddb0eb2f364d9bbfbe486a2b399adc5e5",
+   "txid": "f5daa6ad78dcee5a64f35db4300a42b16b8607c866532dca6f3dc58a5f408bd5",
    "weight": 5344,
    "vsize": 1336,
    "varops": 12798111,

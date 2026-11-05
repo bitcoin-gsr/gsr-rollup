@@ -1,0 +1,93 @@
+{
+ "label": "measured: bridge-host prove with fri-params.json, one run per row, 10 threads; the same binary, the prover picked by RISC0_PROVER_HAL",
+ "machine": "Apple M4 Pro, 14 CPU cores, 20 GPU cores, 48 GB, on AC power",
+ "dates": "2026-11-04 and 2026-11-05",
+ "image_id": "39e4ff42f8a5a72c14003a7a983eab5317da97e9a2470f28af3e5f39d5e00df5",
+ "note": "the final proof runs on the CPU in both modes, and its time varies from run to run; runs other than the 1,024-transfer one shared the machine with other light work",
+ "runs": [
+  {
+   "batch": "S1 batch",
+   "input": "rollup/zkproof/build/regtest-real/input.bin",
+   "hal": "cpu",
+   "cycles_user": 365943,
+   "cycles_total": 524288,
+   "segments": 1,
+   "segment_proving_seconds": 41.8,
+   "lift_join_seconds": 9.8,
+   "final_proof_seconds": 20.6,
+   "wall_seconds": 72.3,
+   "peak_memory_bytes": 4902424584,
+   "claim_digest": "1d659f27d69e05226757e7793577f166578916ad193adc4469ca1ccec7030151"
+  },
+  {
+   "batch": "S1 batch",
+   "input": "rollup/zkproof/build/regtest-real/input.bin",
+   "hal": "metal",
+   "cycles_user": 365943,
+   "cycles_total": 524288,
+   "segments": 1,
+   "segment_proving_seconds": 16.3,
+   "lift_join_seconds": 2.4,
+   "final_proof_seconds": 46.3,
+   "wall_seconds": 65.07,
+   "peak_memory_bytes": 5062283008,
+   "claim_digest": "1d659f27d69e05226757e7793577f166578916ad193adc4469ca1ccec7030151"
+  },
+  {
+   "batch": "256 transfers",
+   "input": "rollup/zkproof/build/cases/compact/D24_N16000_batch256.bin",
+   "hal": "cpu",
+   "cycles_user": 9023915,
+   "cycles_total": 10485760,
+   "segments": 10,
+   "segment_proving_seconds": 976.1,
+   "lift_join_seconds": 242.8,
+   "final_proof_seconds": 164.6,
+   "wall_seconds": 1383.6,
+   "peak_memory_bytes": 9987891120,
+   "claim_digest": "e360b8b66f5d648e36084f7b4c4e143fdda80a7dc42902cb3dae95817f073cde"
+  },
+  {
+   "batch": "256 transfers",
+   "input": "rollup/zkproof/build/cases/compact/D24_N16000_batch256.bin",
+   "hal": "metal",
+   "cycles_user": 9023915,
+   "cycles_total": 10485760,
+   "segments": 10,
+   "segment_proving_seconds": 351.5,
+   "lift_join_seconds": 47.0,
+   "final_proof_seconds": 29.5,
+   "wall_seconds": 427.93,
+   "peak_memory_bytes": 10169195552,
+   "claim_digest": "e360b8b66f5d648e36084f7b4c4e143fdda80a7dc42902cb3dae95817f073cde"
+  },
+  {
+   "batch": "1,024 transfers",
+   "input": "rollup/zkproof/build/cases/compact/D24_N16000_batch1024.bin",
+   "hal": "metal",
+   "cycles_user": 32695224,
+   "cycles_total": 38010880,
+   "segments": 37,
+   "segment_proving_seconds": 1258.3,
+   "lift_join_seconds": 180.0,
+   "final_proof_seconds": 29.0,
+   "wall_seconds": 1467.84,
+   "peak_memory_bytes": 10089487200,
+   "claim_digest": "f789a5b7f8e7c245c0e270e9a495af6b0aaa6eb0e7b279e6a8427a62bbd126a4"
+  }
+ ],
+ "seconds_per_user_cycle": {
+  "cpu": 0.0001350744106078127,
+  "metal": 4.3991134607305336e-05
+ },
+ "user_cycles_per_second": {
+  "cpu": 7403,
+  "metal": 22732
+ },
+ "metal_speedup_segments_lift_join_256_transfers": 3.06,
+ "batch_of_1024_transfers_metal": {
+  "seconds_per_transfer": 1.433,
+  "transfers_per_second": 0.698,
+  "WU_per_second_at_11_7_WU_per_transfer": 8.2
+ }
+}

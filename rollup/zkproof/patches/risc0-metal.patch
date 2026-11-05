@@ -1,0 +1,764 @@
+--- risc0-param/risc0/build_kernel/src/lib.rs
++++ risc0-param-metal/risc0/build_kernel/src/lib.rs	2026-11-04 18:29:52
+@@ -118,6 +118,8 @@
+ 
+     pub fn compile(&mut self, output: &str) {
+         println!("cargo:rerun-if-env-changed=RISC0_SKIP_BUILD_KERNELS");
++        println!("cargo:rerun-if-env-changed=RISC0_SKIP_METAL");
++        println!("cargo:rerun-if-env-changed=DEVELOPER_DIR");
+         for src in self.files.iter() {
+             rerun_if_changed(src);
+         }
+@@ -127,8 +129,9 @@
+         match &self.kernel_type {
+             KernelType::Cpp => self.compile_cpp(output),
+             KernelType::Cuda => self.compile_cuda(output),
+-            // Local build switch: CPU kernels only, for hosts without Apple's Metal toolchain.
+-            KernelType::Metal if env::var("RISC0_SKIP_METAL").is_ok() => {
++            // An empty library builds the CPU-only prover: on request, or when the Metal toolchain
++            // is missing (Command Line Tools only, or Xcode without its MetalToolchain component).
++            KernelType::Metal if env::var("RISC0_SKIP_METAL").is_ok() || !metal_toolchain() => {
+                 let out_dir = env::var("OUT_DIR").map(PathBuf::from).unwrap();
+                 let out_path = out_dir.join("skip-".to_string() + output).with_extension("metallib");
+                 fs::write(&out_path, b"").unwrap();
+@@ -217,16 +220,7 @@
+     }
+ 
+     fn compile_metal(&mut self, output: &str) {
+-        let target = env::var("TARGET").unwrap();
+-        let sdk_name = if target.ends_with("ios") {
+-            "iphoneos"
+-        } else if target.ends_with("ios-sim") {
+-            "iphonesimulator"
+-        } else if target.ends_with("darwin") {
+-            "macosx"
+-        } else {
+-            panic!("unsupported target: {target}")
+-        };
++        let sdk_name = metal_sdk();
+ 
+         self.cached_compile(
+             output,
+@@ -376,6 +370,33 @@
+     }
+ }
+ 
++fn metal_sdk() -> &'static str {
++    let target = env::var("TARGET").unwrap();
++    if target.ends_with("ios") {
++        "iphoneos"
++    } else if target.ends_with("ios-sim") {
++        "iphonesimulator"
++    } else if target.ends_with("darwin") {
++        "macosx"
++    } else {
++        panic!("unsupported target: {target}")
++    }
++}
++
++fn metal_toolchain() -> bool {
++    let found = Command::new("xcrun")
++        .args(["--sdk", metal_sdk(), "metal", "--version"])
++        .output()
++        .is_ok_and(|out| out.status.success());
++    if !found {
++        println!(
++            "cargo:warning=Metal toolchain not found, building the CPU-only prover. For Metal: \
++             `xcodebuild -downloadComponent MetalToolchain`, then `cargo clean -p risc0-sys`."
++        );
++    }
++    found
++}
++
+ fn rerun_if_changed<P: AsRef<Path>>(path: P) {
+     println!("cargo:rerun-if-changed={}", path.as_ref().display());
+ }
+--- risc0-param/risc0/circuit/recursion/src/prove/hal/metal.rs	2026-10-29 23:15:12
++++ risc0-param-metal/risc0/circuit/recursion/src/prove/hal/metal.rs	2026-11-04 18:31:56
+@@ -12,52 +12,116 @@
+ // See the License for the specific language governing permissions and
+ // limitations under the License.
+ 
+-use std::{collections::HashMap, rc::Rc};
++//! Hybrid Metal recursion prover: NTT/LDE, Merkle hashing and FRI run on the GPU through
++//! `risc0_zkp::hal::metal::MetalHal`; witgen, accum and eval_check run the CPU kernels directly on
++//! the GPU buffers (shared storage, unified memory). The Metal kernels this module used before
++//! upstream disabled it (`kernels/metal`) predate the current witgen and are not used.
+ 
+-use metal::ComputePipelineDescriptor;
+-use risc0_core::scope;
++use std::{rc::Rc, time::Instant};
++
++use anyhow::{bail, Result};
++use risc0_circuit_recursion_sys::{
++    risc0_circuit_recursion_cpu_accum, risc0_circuit_recursion_cpu_eval_check,
++    risc0_circuit_recursion_cpu_witgen, RawAccumBuffers, RawExecBuffers, RawPreflightTrace,
++    StepMode,
++};
++use risc0_sys::ffi_wrap;
+ use risc0_zkp::{
+-    core::log2_ceil,
++    core::{
++        hash::sha_padded::{SHA256_PADDED, SHA256_PADDED_T26},
++        log2_ceil,
++    },
+     field::{
+         baby_bear::{BabyBearElem, BabyBearExtElem},
+-        map_pow, Elem as _, RootsOfUnity,
++        map_pow, RootsOfUnity as _,
+     },
+     hal::{
+-        metal::{BufferImpl as MetalBuffer, KernelArg, MetalHal, MetalHash},
++        metal::{
++            BufferImpl as MetalBuffer, MetalHal, MetalHalPoseidon2, MetalHalSha256, MetalHash,
++            MetalHashPaddedSha256,
++        },
+         AccumPreflight, Buffer as _, CircuitHal,
+     },
+-    INV_RATE, ZK_CYCLES,
+ };
+ 
+-const METAL_LIB: &[u8] = include_bytes!(env!("RECURSION_METAL_PATH"));
+-
+-const KERNEL_NAMES: &[&str] = &["eval_check", "step_compute_accum", "step_verify_accum"];
+-
+ use crate::{
++    prove::{RecursionProver, RecursionProverImpl},
+     GLOBAL_MIX, GLOBAL_OUT, REGISTER_GROUP_ACCUM, REGISTER_GROUP_CTRL, REGISTER_GROUP_DATA,
+ };
+ 
+-#[derive(Debug)]
+-pub struct MetalCircuitHal<MH: MetalHash> {
+-    hal: Rc<MetalHal<MH>>,
+-    kernels: HashMap<String, ComputePipelineDescriptor>,
++use super::{CircuitAccumulator, CircuitWitnessGenerator};
++
++/// CPU-visible pointer to the start of `buf` (offset included).
++fn host_ptr<T: Clone>(buf: &MetalBuffer<T>) -> *const T {
++    let mut ptr = std::ptr::null();
++    buf.view(|s| ptr = s.as_ptr());
++    ptr
+ }
+ 
+-impl<MH: MetalHash> MetalCircuitHal<MH> {
+-    pub fn new(hal: Rc<MetalHal<MH>>) -> Self {
+-        let library = hal.device.new_library_with_data(METAL_LIB).unwrap();
+-        let mut kernels = HashMap::new();
+-        for name in KERNEL_NAMES {
+-            let function = library.get_function(name, None).unwrap();
+-            let pipeline = ComputePipelineDescriptor::new();
+-            pipeline.set_compute_function(Some(&function));
+-            kernels.insert(name.to_string(), pipeline);
+-        }
+-        Self { hal, kernels }
++/// `RISC0_METAL_TIMING=1` prints the wall time of each CPU-side step to stderr.
++fn timed<R>(name: &str, f: impl FnOnce() -> R) -> R {
++    if std::env::var_os("RISC0_METAL_TIMING").is_none() {
++        return f();
+     }
++    let t = Instant::now();
++    let r = f();
++    eprintln!("[metal] recursion {name}: {:.3} s", t.elapsed().as_secs_f64());
++    r
+ }
+ 
+-impl<MH: MetalHash> CircuitHal<MetalHal<MH>> for MetalCircuitHal<MH> {
++#[derive(Default)]
++pub(crate) struct MetalCircuitHal;
++
++impl<MH: MetalHash> CircuitWitnessGenerator<MetalHal<MH>> for MetalCircuitHal {
++    fn generate_witness(
++        &self,
++        mode: StepMode,
++        total_cycles: u32,
++        preflight: &RawPreflightTrace,
++        ctrl: &MetalBuffer<BabyBearElem>,
++        data: &MetalBuffer<BabyBearElem>,
++        global: &MetalBuffer<BabyBearElem>,
++    ) -> Result<()> {
++        let buffers = RawExecBuffers {
++            ctrl: host_ptr(ctrl),
++            data: host_ptr(data),
++            global: host_ptr(global),
++        };
++        timed("witgen (cpu)", || {
++            ffi_wrap(|| unsafe {
++                risc0_circuit_recursion_cpu_witgen(mode, &buffers, preflight, total_cycles)
++            })
++        })
++    }
++}
++
++impl<MH: MetalHash> CircuitAccumulator<MetalHal<MH>> for MetalCircuitHal {
++    fn accumulate(
++        &self,
++        work_cycles: u32,
++        total_cycles: u32,
++        ctrl: &MetalBuffer<BabyBearElem>,
++        global: &MetalBuffer<BabyBearElem>,
++        data: &MetalBuffer<BabyBearElem>,
++        mix: &MetalBuffer<BabyBearElem>,
++        accum: &MetalBuffer<BabyBearElem>,
++    ) -> Result<()> {
++        let buffers = RawAccumBuffers {
++            ctrl: host_ptr(ctrl),
++            global: host_ptr(global),
++            data: host_ptr(data),
++            mix: host_ptr(mix),
++            accum: host_ptr(accum),
++        };
++        timed("accum (cpu)", || {
++            ffi_wrap(|| unsafe {
++                risc0_circuit_recursion_cpu_accum(&buffers, work_cycles, total_cycles)
++            })
++        })
++    }
++}
++
++impl<MH: MetalHash> CircuitHal<MetalHal<MH>> for MetalCircuitHal {
+     fn eval_check(
+         &self,
+         check: &MetalBuffer<BabyBearElem>,
+@@ -67,125 +131,64 @@
+         po2: usize,
+         steps: usize,
+     ) {
+-        scope!("eval_check");
+-
+-        const EXP_PO2: usize = log2_ceil(INV_RATE);
+-        let domain = steps * INV_RATE;
+-        let rou = BabyBearElem::ROU_FWD[po2 + EXP_PO2];
+-        let rou =
+-            MetalBuffer::copy_from("rou", &self.hal.device, self.hal.cmd_queue.clone(), &[rou]);
++        let inv_rate = risc0_zkp::inv_rate();
++        let domain = steps * inv_rate;
+         let poly_mix_pows = map_pow(poly_mix, crate::info::POLY_MIX_POWERS);
+-        let poly_mix_pows = MetalBuffer::copy_from(
+-            "poly_mix",
+-            &self.hal.device,
+-            self.hal.cmd_queue.clone(),
+-            poly_mix_pows.as_slice(),
+-        );
+-        let po2 = MetalBuffer::copy_from(
+-            "po2",
+-            &self.hal.device,
+-            self.hal.cmd_queue.clone(),
+-            &[po2 as u32],
+-        );
+-        let size = MetalBuffer::copy_from(
+-            "size",
+-            &self.hal.device,
+-            self.hal.cmd_queue.clone(),
+-            &[domain as u32],
+-        );
+-        let args = [
+-            check.as_arg(),
+-            groups[REGISTER_GROUP_CTRL].as_arg(),
+-            groups[REGISTER_GROUP_DATA].as_arg(),
+-            groups[REGISTER_GROUP_ACCUM].as_arg(),
+-            globals[GLOBAL_MIX].as_arg(),
+-            globals[GLOBAL_OUT].as_arg(),
+-            poly_mix_pows.as_arg(),
+-            rou.as_arg(),
+-            po2.as_arg(),
+-            size.as_arg(),
+-        ];
+-        let kernel = self.kernels.get("eval_check").unwrap();
+-        self.hal.dispatch(kernel, &args, domain as u64, None);
++        let rou = BabyBearElem::ROU_FWD[po2 + log2_ceil(inv_rate)];
++        let buffers = RawAccumBuffers {
++            ctrl: host_ptr(groups[REGISTER_GROUP_CTRL]),
++            global: host_ptr(globals[GLOBAL_OUT]),
++            data: host_ptr(groups[REGISTER_GROUP_DATA]),
++            mix: host_ptr(globals[GLOBAL_MIX]),
++            accum: host_ptr(groups[REGISTER_GROUP_ACCUM]),
++        };
++        timed("eval_check (cpu)", || {
++            ffi_wrap(|| unsafe {
++                risc0_circuit_recursion_cpu_eval_check(
++                    &buffers,
++                    poly_mix_pows.as_ptr(),
++                    host_ptr(check),
++                    rou,
++                    po2 as u32,
++                    domain as u32,
++                )
++            })
++        })
++        .unwrap();
+     }
+ 
+     fn accumulate(
+         &self,
+         _preflight: &AccumPreflight,
+-        ctrl: &MetalBuffer<BabyBearElem>,
+-        io: &MetalBuffer<BabyBearElem>,
+-        data: &MetalBuffer<BabyBearElem>,
+-        mix: &MetalBuffer<BabyBearElem>,
+-        accum: &MetalBuffer<BabyBearElem>,
+-        steps: usize,
++        _ctrl: &MetalBuffer<BabyBearElem>,
++        _io: &MetalBuffer<BabyBearElem>,
++        _data: &MetalBuffer<BabyBearElem>,
++        _mix: &MetalBuffer<BabyBearElem>,
++        _accum: &MetalBuffer<BabyBearElem>,
++        _steps: usize,
+     ) {
+-        let count = steps - ZK_CYCLES;
+-
+-        let wom = vec![BabyBearExtElem::ONE; steps];
+-        let wom = MetalBuffer::copy_from("wom", &self.hal.device, self.hal.cmd_queue.clone(), &wom);
+-
+-        let args = [
+-            KernelArg::Integer(steps as u32),
+-            ctrl.as_arg(),
+-            data.as_arg(),
+-            mix.as_arg(),
+-            wom.as_arg(),
+-        ];
+-        let kernel = self.kernels.get("step_compute_accum").unwrap();
+-        self.hal.dispatch(kernel, &args, count as u64, None);
+-
+-        use risc0_zkp::hal::Hal as _;
+-        self.hal.prefix_products(&wom);
+-
+-        let args = [
+-            KernelArg::Integer(steps as u32),
+-            ctrl.as_arg(),
+-            data.as_arg(),
+-            mix.as_arg(),
+-            wom.as_arg(),
+-            accum.as_arg(),
+-        ];
+-        let kernel = self.kernels.get("step_verify_accum").unwrap();
+-        self.hal.dispatch(kernel, &args, count as u64, None);
+-
+-        self.hal
+-            .dispatch_by_name("eltwise_zeroize_fp", &[accum.as_arg()], accum.size() as u64);
+-
+-        self.hal
+-            .dispatch_by_name("eltwise_zeroize_fp", &[io.as_arg()], io.size() as u64);
++        unimplemented!()
+     }
+ }
+ 
+-#[cfg(test)]
+-mod tests {
+-    use std::rc::Rc;
+-
+-    use risc0_core::field::baby_bear::BabyBear;
+-    use risc0_zkp::{
+-        core::hash::sha::Sha256HashSuite,
+-        hal::{cpu::CpuHal, metal::MetalHalSha256},
+-    };
+-    use test_log::test;
+-
+-    use crate::{cpu::CpuCircuitHal, CircuitImpl};
+-
+-    // TODO: figure out a better way to test this.
+-    #[test]
+-    #[ignore]
+-    fn eval_check() {
+-        // The number of cycles, choose a number that doesn't make tests take too long.
+-        const PO2: usize = 4;
+-        let circuit = CircuitImpl::new();
+-        let cpu_hal: CpuHal<BabyBear> = CpuHal::new(Sha256HashSuite::new_suite());
+-        let cpu_eval = CpuCircuitHal::new(&circuit);
+-        let gpu_hal = Rc::new(MetalHalSha256::new());
+-        let gpu_eval = super::MetalCircuitHal::new(gpu_hal.clone());
+-        crate::testutil::eval_check(&cpu_hal, cpu_eval, gpu_hal.as_ref(), gpu_eval, PO2);
+-    }
+-
+-    #[test]
+-    #[ignore]
+-    fn memory_usage() {
+-        crate::testutil::EvalCheckParams::new(22);
+-    }
++/// Metal for the BabyBear suites; `poseidon_254` (Groth16 wrapping only) and `sha-256-padded-t26`
++/// (the final proof, which has no Metal hash) stay on the CPU.
++pub(crate) fn recursion_prover(hashfn: &str) -> Result<Box<dyn RecursionProver>> {
++    let circuit_hal = Rc::new(MetalCircuitHal);
++    Ok(match hashfn {
++        "poseidon2" => Box::new(RecursionProverImpl::new(
++            Rc::new(MetalHalPoseidon2::new()),
++            circuit_hal,
++        )),
++        "sha-256" => Box::new(RecursionProverImpl::new(
++            Rc::new(MetalHalSha256::new()),
++            circuit_hal,
++        )),
++        SHA256_PADDED => Box::new(RecursionProverImpl::new(
++            Rc::new(MetalHal::<MetalHashPaddedSha256>::new()),
++            circuit_hal,
++        )),
++        "poseidon_254" | SHA256_PADDED_T26 => return super::cpu::recursion_prover(hashfn),
++        _ => bail!("Unsupported hashfn: {hashfn}"),
++    })
+ }
+--- risc0-param/risc0/circuit/recursion/src/prove/hal/mod.rs	2026-10-29 23:15:12
++++ risc0-param-metal/risc0/circuit/recursion/src/prove/hal/mod.rs	2026-11-04 18:29:52
+@@ -19,11 +19,8 @@
+ pub(crate) mod cpu;
+ #[cfg(feature = "cuda")]
+ pub(crate) mod cuda;
+-// #[cfg(all(
+-//     feature = "prove",
+-//     any(all(target_os = "macos", target_arch = "aarch64"), target_os = "ios")
+-// ))]
+-// pub mod metal;
++#[cfg(any(all(target_os = "macos", target_arch = "aarch64"), target_os = "ios"))]
++pub(crate) mod metal;
+ 
+ pub(crate) trait CircuitWitnessGenerator<H: Hal> {
+     fn generate_witness(
+--- risc0-param/risc0/circuit/recursion/src/prove/mod.rs	2026-10-29 23:15:12
++++ risc0-param-metal/risc0/circuit/recursion/src/prove/mod.rs	2026-11-04 18:29:52
+@@ -83,8 +83,12 @@
+     cfg_if! {
+         if #[cfg(feature = "cuda")] {
+             self::hal::cuda::recursion_prover(hashfn)
+-        // } else if #[cfg(any(all(target_os = "macos", target_arch = "aarch64"), target_os = "ios"))] {
+-        // self::hal::metal::recursion_prover(hashfn)
++        } else if #[cfg(any(all(target_os = "macos", target_arch = "aarch64"), target_os = "ios"))] {
++            if risc0_zkp::hal::metal::selected() {
++                self::hal::metal::recursion_prover(hashfn)
++            } else {
++                self::hal::cpu::recursion_prover(hashfn)
++            }
+         } else {
+             self::hal::cpu::recursion_prover(hashfn)
+         }
+--- risc0-param/risc0/circuit/rv32im/src/prove/hal/metal.rs	1970-01-01 01:00:00
++++ risc0-param-metal/risc0/circuit/rv32im/src/prove/hal/metal.rs	2026-11-04 18:29:52
+@@ -0,0 +1,213 @@
++// Copyright 2025 RISC Zero, Inc.
++//
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//     http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++
++//! Hybrid Metal segment prover: the generic STARK work (NTT/LDE, Merkle hashing, FRI) runs on the
++//! GPU through `risc0_zkp::hal::metal::MetalHal`, while the circuit-specific steps (witgen, accum,
++//! eval_check) run the CPU kernels directly on the GPU buffers. That is sound on Apple Silicon
++//! because `MetalHal` allocates every buffer with `StorageModeShared` (unified memory) and waits
++//! for each dispatch to complete before returning.
++
++use std::{rc::Rc, time::Instant};
++
++use anyhow::Result;
++use rayon::prelude::*;
++use risc0_circuit_rv32im_sys::{
++    risc0_circuit_rv32im_cpu_accum, risc0_circuit_rv32im_cpu_poly_fp,
++    risc0_circuit_rv32im_cpu_witgen, RawAccumBuffers, RawBuffer, RawExecBuffers, RawPreflightTrace,
++};
++use risc0_core::scope;
++use risc0_sys::ffi_wrap;
++use risc0_zkp::{
++    core::log2_ceil,
++    field::{map_pow, Elem, ExtElem as _, RootsOfUnity as _},
++    hal::{
++        metal::{BufferImpl as MetalBuffer, MetalHalPoseidon2},
++        AccumPreflight, Buffer as _, CircuitHal,
++    },
++    INV_RATE,
++};
++
++use super::{
++    CircuitAccumulator, CircuitWitnessGenerator, MetaBuffer, SegmentProver, SegmentProverImpl,
++    StepMode,
++};
++use crate::{
++    prove::{witgen::preflight::PreflightTrace, GLOBAL_MIX, GLOBAL_OUT},
++    zirgen::{
++        circuit::{ExtVal, Val, REGISTER_GROUP_ACCUM, REGISTER_GROUP_DATA},
++        info::POLY_MIX_POWERS,
++    },
++};
++
++type MetalHal = MetalHalPoseidon2;
++
++/// CPU-visible pointer to the start of `buf` (offset included).
++fn host_ptr<T: Clone>(buf: &MetalBuffer<T>) -> *const T {
++    let mut ptr = std::ptr::null();
++    buf.view(|s| ptr = s.as_ptr());
++    ptr
++}
++
++fn raw(buf: &MetaBuffer<MetalHal>) -> RawBuffer {
++    RawBuffer {
++        buf: host_ptr(&buf.buf),
++        rows: buf.rows,
++        cols: buf.cols,
++        checked: buf.checked,
++    }
++}
++
++fn raw_preflight(preflight: &PreflightTrace) -> RawPreflightTrace {
++    RawPreflightTrace {
++        cycles: preflight.cycles.as_ptr(),
++        txns: preflight.txns.as_ptr(),
++        bigint_bytes: preflight.bigint_bytes.as_ptr(),
++        txns_len: preflight.txns.len() as u32,
++        bigint_bytes_len: preflight.bigint_bytes.len() as u32,
++        table_split_cycle: preflight.table_split_cycle,
++    }
++}
++
++/// `RISC0_METAL_TIMING=1` prints the wall time of each CPU-side step to stderr.
++pub(crate) fn timed<R>(name: &str, f: impl FnOnce() -> R) -> R {
++    if std::env::var_os("RISC0_METAL_TIMING").is_none() {
++        return f();
++    }
++    let t = Instant::now();
++    let r = f();
++    eprintln!("[metal] rv32im {name}: {:.3} s", t.elapsed().as_secs_f64());
++    r
++}
++
++#[derive(Default)]
++pub struct MetalCircuitHal;
++
++impl CircuitWitnessGenerator<MetalHal> for MetalCircuitHal {
++    fn generate_witness(
++        &self,
++        mode: StepMode,
++        preflight: &PreflightTrace,
++        global: &MetaBuffer<MetalHal>,
++        data: &MetaBuffer<MetalHal>,
++    ) -> Result<()> {
++        scope!("metal_witgen");
++        let cycles = preflight.cycles.len();
++        let buffers = RawExecBuffers {
++            global: raw(global),
++            data: raw(data),
++        };
++        let preflight = raw_preflight(preflight);
++        timed("witgen (cpu)", || {
++            ffi_wrap(|| unsafe {
++                risc0_circuit_rv32im_cpu_witgen(mode as u32, &buffers, &preflight, cycles as u32)
++            })
++        })
++    }
++}
++
++impl CircuitAccumulator<MetalHal> for MetalCircuitHal {
++    fn step_accum(
++        &self,
++        preflight: &PreflightTrace,
++        data: &MetaBuffer<MetalHal>,
++        accum: &MetaBuffer<MetalHal>,
++        global: &MetaBuffer<MetalHal>,
++        mix: &MetaBuffer<MetalHal>,
++    ) -> Result<()> {
++        scope!("accumulate");
++        let cycles = preflight.cycles.len();
++        let buffers = RawAccumBuffers {
++            data: raw(data),
++            accum: raw(accum),
++            global: raw(global),
++            mix: raw(mix),
++        };
++        let preflight = raw_preflight(preflight);
++        timed("accum (cpu)", || {
++            ffi_wrap(|| unsafe {
++                risc0_circuit_rv32im_cpu_accum(&buffers, &preflight, cycles as u32)
++            })
++        })
++    }
++}
++
++impl CircuitHal<MetalHal> for MetalCircuitHal {
++    fn eval_check(
++        &self,
++        check: &MetalBuffer<Val>,
++        groups: &[&MetalBuffer<Val>],
++        globals: &[&MetalBuffer<Val>],
++        poly_mix: ExtVal,
++        po2: usize,
++        steps: usize,
++    ) {
++        scope!("eval_check");
++        timed("eval_check (cpu)", || {
++            const EXP_PO2: usize = log2_ceil(INV_RATE);
++            let domain = steps * INV_RATE;
++            let poly_mix_pows = map_pow(poly_mix, POLY_MIX_POWERS);
++
++            // Same loop as the CPU circuit HAL; the pointers are cast to usize so the closure is
++            // Send. Each cycle writes its own column entries, so the writes do not overlap.
++            let args = [
++                host_ptr(groups[REGISTER_GROUP_ACCUM]) as usize,
++                host_ptr(groups[REGISTER_GROUP_DATA]) as usize,
++                host_ptr(globals[GLOBAL_OUT]) as usize,
++                host_ptr(globals[GLOBAL_MIX]) as usize,
++            ];
++            let check_len = check.size();
++            let check = host_ptr(check) as usize;
++            let poly_mix_pows = poly_mix_pows.as_slice();
++
++            (0..domain).into_par_iter().for_each(|cycle| {
++                let args: Vec<*const Val> = args.iter().map(|&x| x as *const Val).collect();
++                let mut tot = ExtVal::ZERO;
++                unsafe {
++                    risc0_circuit_rv32im_cpu_poly_fp(
++                        cycle,
++                        domain,
++                        poly_mix_pows.as_ptr(),
++                        args.as_ptr(),
++                        &mut tot,
++                    )
++                };
++                let x = Val::ROU_FWD[po2 + EXP_PO2].pow(cycle);
++                let y = (Val::new(3) * x).pow(1 << po2);
++                let ret = tot * (y - Val::new(1)).inv();
++                let check = unsafe { std::slice::from_raw_parts_mut(check as *mut Val, check_len) };
++                for i in 0..ExtVal::EXT_SIZE {
++                    check[i * domain + cycle] = ret.elems()[i];
++                }
++            });
++        })
++    }
++
++    fn accumulate(
++        &self,
++        _preflight: &AccumPreflight,
++        _ctrl: &MetalBuffer<Val>,
++        _global: &MetalBuffer<Val>,
++        _data: &MetalBuffer<Val>,
++        _mix: &MetalBuffer<Val>,
++        _accum: &MetalBuffer<Val>,
++        _steps: usize,
++    ) {
++        unimplemented!()
++    }
++}
++
++pub fn segment_prover() -> Result<Box<dyn SegmentProver>> {
++    let hal_factory = || (Rc::new(MetalHal::new()), Rc::new(MetalCircuitHal));
++    Ok(Box::new(SegmentProverImpl::new(hal_factory)))
++}
+--- risc0-param/risc0/circuit/rv32im/src/prove/hal/mod.rs	2026-10-29 23:15:12
++++ risc0-param-metal/risc0/circuit/rv32im/src/prove/hal/mod.rs	2026-11-04 18:29:52
+@@ -15,6 +15,8 @@
+ pub(crate) mod cpu;
+ #[cfg(feature = "cuda")]
+ pub(crate) mod cuda;
++#[cfg(any(all(target_os = "macos", target_arch = "aarch64"), target_os = "ios"))]
++pub(crate) mod metal;
+ 
+ use std::rc::Rc;
+ 
+--- risc0-param/risc0/circuit/rv32im/src/prove/mod.rs	2026-10-29 23:15:12
++++ risc0-param-metal/risc0/circuit/rv32im/src/prove/mod.rs	2026-11-04 18:29:52
+@@ -46,8 +46,12 @@
+     cfg_if! {
+         if #[cfg(feature = "cuda")] {
+             self::hal::cuda::segment_prover()
+-        // } else if #[cfg(any(all(target_os = "macos", target_arch = "aarch64"), target_os = "ios"))] {
+-        // self::hal::metal::segment_prover(hashfn)
++        } else if #[cfg(any(all(target_os = "macos", target_arch = "aarch64"), target_os = "ios"))] {
++            if risc0_zkp::hal::metal::selected() {
++                self::hal::metal::segment_prover()
++            } else {
++                self::hal::cpu::segment_prover()
++            }
+         } else {
+             self::hal::cpu::segment_prover()
+         }
+--- risc0-param/risc0/zkp/src/hal/metal.rs	2026-10-29 23:15:12
++++ risc0-param-metal/risc0/zkp/src/hal/metal.rs	2026-11-04 18:29:52
+@@ -37,6 +37,7 @@
+         hash::{
+             poseidon2::{self, Poseidon2HashSuite},
+             sha::Sha256HashSuite,
++            sha_padded::PaddedSha256HashSuite,
+             HashSuite,
+         },
+         log2_ceil,
+@@ -74,6 +75,21 @@
+     ONCE.get_or_init(|| ReentrantMutex::new(()))
+ }
+ 
++/// Whether [MetalHal] can run here: the Metal kernels are in this build (the library is empty when
++/// it was built with `RISC0_SKIP_METAL` or without the Metal toolchain) and the GPU has tier-2
++/// argument buffers.
++pub fn is_available() -> bool {
++    !METAL_LIB.is_empty()
++        && Device::system_default().is_some_and(|device| {
++            device.argument_buffers_support() == MTLArgumentBuffersTier::Tier2
++        })
++}
++
++/// Whether the provers use [MetalHal]: whenever it is available, unless `RISC0_PROVER_HAL=cpu`.
++pub fn selected() -> bool {
++    std::env::var("RISC0_PROVER_HAL").map_or(true, |v| v != "cpu") && is_available()
++}
++
+ pub trait MetalHash {
+     /// Create a hash implementation
+     fn new(hal: &MetalHal<Self>) -> Self;
+@@ -188,6 +204,57 @@
+     }
+ }
+ 
++/// `sha-256-padded` has no Metal kernel: hash on the CPU, directly on the shared buffers (the rest
++/// of the HAL stays on the GPU).
++pub struct MetalHashPaddedSha256 {
++    suite: HashSuite<BabyBear>,
++}
++
++impl MetalHash for MetalHashPaddedSha256 {
++    fn new(_hal: &MetalHal<Self>) -> Self {
++        MetalHashPaddedSha256 {
++            suite: PaddedSha256HashSuite::new_suite(),
++        }
++    }
++
++    fn hash_fold(&self, _hal: &MetalHal<Self>, io: &BufferImpl<Digest>, output_size: usize) {
++        assert!(io.size() >= 4 * output_size);
++        let hashfn = self.suite.hashfn.as_ref();
++        io.view_mut(|io| {
++            let (head, input) = io.split_at_mut(2 * output_size);
++            head[output_size..]
++                .par_iter_mut()
++                .enumerate()
++                .for_each(|(idx, out)| *out = *hashfn.hash_pair(&input[2 * idx], &input[2 * idx + 1]));
++        });
++    }
++
++    fn hash_rows(
++        &self,
++        _hal: &MetalHal<Self>,
++        output: &BufferImpl<Digest>,
++        matrix: &BufferImpl<BabyBearElem>,
++    ) {
++        let row_size = output.size();
++        let col_size = matrix.size() / output.size();
++        assert_eq!(matrix.size(), col_size * row_size);
++        let hashfn = self.suite.hashfn.as_ref();
++        matrix.view(|matrix| {
++            output.view_mut(|output| {
++                output.par_iter_mut().enumerate().for_each(|(idx, out)| {
++                    let column: Vec<BabyBearElem> =
++                        (0..col_size).map(|i| matrix[i * row_size + idx]).collect();
++                    *out = *hashfn.hash_elem_slice(&column);
++                });
++            })
++        });
++    }
++
++    fn get_hash_suite(&self) -> &HashSuite<BabyBear> {
++        &self.suite
++    }
++}
++
+ #[derive(Debug)]
+ pub struct MetalHal<Hash: MetalHash + ?Sized> {
+     pub device: Device,

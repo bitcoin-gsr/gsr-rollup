@@ -176,7 +176,7 @@ def prove_time(path):
     real, user = (float(x) for x in re.search(r"([\d.]+) real\s+([\d.]+) user", t).groups())
     peak = re.search(r"(\d+)\s+peak memory footprint", t)
     return {"wall_seconds": real, "user_cpu_seconds": user, "peak_memory_bytes": int(peak.group(1)) if peak else None,
-            "machine": "Apple M4 Pro, CPU only (RISC0_SKIP_METAL)"}
+            "machine": "Apple M4 Pro"}
 
 
 def stock_items(rdir):

@@ -196,17 +196,17 @@
    "after": 0.0
   },
   "machine_seconds_per_transfer": {
-   "cpu": 3.0,
-   "metal": 1.2
+   "cpu": 4.3,
+   "metal": 1.4
   },
   "transfers_per_m4_pro_metal": {
-   "per_block": 490,
-   "per_day": 70566
+   "per_block": 427,
+   "per_day": 61579
   },
   "full_settlement_920_transfers": {
    "cycles": 29342480,
-   "hours_cpu": 0.77,
-   "hours_metal": 0.31,
+   "hours_cpu": 1.1,
+   "hours_metal": 0.36,
    "m4_pros_metal_to_settle_every_block": 2
   },
   "accounts_per_m4_pro": "not limited by proving: the witness grows with the batch, not with the tree"
@@ -316,8 +316,8 @@
   },
   "base_layer_payments_per_block": 6493,
   "m4_pros_metal_to_prove_a_full_block_every_block": {
-   "between_existing_accounts": 16,
-   "to_a_new_account": 5
+   "between_existing_accounts": 19,
+   "to_a_new_account": 6
   }
  },
  "consensus_limit": {
@@ -334,7 +334,7 @@
   "transfers_per_block_to_a_new_account": 88650,
   "WU_per_transfer": 11.7,
   "vs_base_layer_payments_per_block": 52.6,
-  "m4_pros_metal_to_prove_it_every_block": 697,
+  "m4_pros_metal_to_prove_it_every_block": 799,
   "note": "derived from the measured bytes per record at 1M accounts; a block's worth of changes is denser, so index gaps shrink and this is a lower bound on the DA side"
  }
 }

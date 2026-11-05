@@ -30,6 +30,15 @@ use risc0_zkvm::{
     ReceiptClaim, SuccinctReceipt, SuccinctReceiptVerifierParameters, VerifierContext,
 };
 
+/// The prover that runs: "metal" on an Apple GPU, unless `RISC0_PROVER_HAL=cpu` or the build has no Metal kernels.
+fn prover_hal() -> &'static str {
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    if risc0_zkp::hal::metal::selected() {
+        return "metal";
+    }
+    "cpu"
+}
+
 fn image_id() -> String {
     hex::encode(Digest::from(BRIDGE_TRANSITION_ID))
 }
@@ -170,6 +179,7 @@ fn prove(input: &[u8], out: &Path, params_path: Option<&Path>) -> Result<()> {
     }
     let lift_join_s = t.elapsed().as_secs_f64();
     let stats = serde_json::json!({
+        "hal": prover_hal(),
         "image_id": image_id(),
         "cycles_user": session.user_cycles,
         "cycles_total": session.total_cycles,
@@ -201,6 +211,7 @@ fn agg_prove(out: &Path, params_path: Option<&Path>, inputs: &[String]) -> Resul
     let t = Instant::now();
     let info = prover.prove(agg_env(&claims, receipts)?, AGGREGATE_ELF)?;
     let stats = serde_json::json!({
+        "hal": prover_hal(),
         "image_id": hex::encode(Digest::from(AGGREGATE_ID)),
         "settlements": each,
         "cycles_user": info.stats.user_cycles,

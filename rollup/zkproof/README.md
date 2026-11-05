@@ -15,7 +15,7 @@ This folder holds the side system's state-transition program in Rust (`core/`), 
 - Every regtest run proves its batches for real.
 - The guest's image ID does not depend on where the folders sit (see "Reproducible image ID").
 
-## Results (branch `scale`, with the final proof's FRI parameters; measured 2026-11-02 and again 2026-11-03 on the rebased bridge, Apple M4 Pro, CPU only; `main`'s values in parentheses)
+## Results (branch `scale`, with the final proof's FRI parameters; measured 2026-11-02 and again 2026-11-03 on the rebased bridge, the regtest runs again 2026-11-05 with Metal receipts, Apple M4 Pro; `main`'s values in parentheses)
 
 The guest is the ported one (image `39e4ff42…`, the same as gsr-bridge `scale-monolith`'s final guest) and the
 final proof uses the FRI parameters below.
@@ -33,9 +33,9 @@ final proof uses the FRI parameters below.
 
 | | Result |
 |---|---|
-| Proof | 365,943 cycles, 1 segment, **161.2 s** wall at 10 threads: segment 41.7 s, lift/join 10.0 s, the final proof 109.4 s (with its 28-bit grinding search, whose time varies from run to run: 26.7 s in the previous run). Peak memory 4.9 GB. Verified natively under the final proof's parameters; fails under stock parameters (the host checks both). |
+| Proof | 365,344 cycles, 1 segment, **157.3 s** wall on Metal at 10 threads: segment 16.3 s, lift/join 2.5 s, the final proof 138.5 s on the CPU (with its 28-bit grinding search, whose time varies from run to run: 20.6 s in the [CPU run below](#proving-on-the-apple-gpu-branch-scale)). Peak memory 5.1 GB. Verified natively under the final proof's parameters; fails under stock parameters (the host checks both). |
 | Receipt | Claim `1d659f27…0151`, suite `sha-256-padded-t26`. Inner control root `a54dc85a…1f56`, as predicted: the leaf regenerated from the receipt equals the one committed at genesis. |
-| S1 (operator; 2 deposits, 1 transfer, 1 withdrawal paying bob 30k) | **173,615 WU** (311,584). 1,134,455,736 of 1,732,350,000 varops (65.5%). Mined at height 114 under standard policy. |
+| S1 (operator; 2 deposits, 1 transfer, 1 withdrawal paying bob 30k) | **173,615 WU** (311,584). 1,134,462,014 of 1,732,350,000 varops (65.5%). Mined at height 114 under standard policy. |
 | Altered S1 | **All four rejected**, by mempool and consensus (`OP_VERIFY`): the receipt of another transition (only the beneficiary differs); the same batch's stock-parameter receipt; this receipt with the proof-of-work nonce + 1; a receipt made under the old root `5edc9538…5b01`. |
 | DA | The tree rebuilt from the genesis OP_RETURN and S1's DA blob has S1's root. |
 
@@ -60,9 +60,9 @@ once in V, certifies both claims `H(image_id ‖ pi)`, and each settlement spend
 
 | | Result |
 |---|---|
-| Proof | Bridge A's batch (368,995 cycles) and bridge B's (302,379) proven succinct in 52 s each; the aggregation guest (`aggregate.rs`, image `9862e642…`, the same as the monolith's; 18,337 cycles) with both receipts as assumptions in 36 s; its final proof in 47 s. **187 s** wall at 10 threads, peak memory 4.9 GB. Verified natively under the final proof's parameters. |
+| Proof | Bridge A's batch (372,300 cycles) and bridge B's (311,408) proven succinct in 19 s each; the aggregation guest (`aggregate.rs`, image `9862e642…`, the same as the monolith's; 18,337 cycles) with both receipts as assumptions in 10 s; its final proof in 25 s. **72 s** wall on Metal at 10 threads, peak memory 5.1 GB. Verified natively under the final proof's parameters. |
 | Receipt | Claim `52444cc7…8129`, journal `claim_A ‖ claim_B`. The verifier regenerated from it equals the one in V's leaves, which were fixed (with VERIFY_ROOT, so in both bridges' ids) before any proof existed. |
-| V (`verify2`: G_v in; two certificates and the change out) | **169,913 WU**. 1,126,191,502 of 1,698,630,000 varops (66.3%). Leaf 77,594 B, of which the verifier is 77,303 B; proof 283 items, 90,636 B. Mined at height 116 under standard policy. |
+| V (`verify2`: G_v in; two certificates and the change out) | **169,913 WU**. 1,126,146,770 of 1,698,630,000 varops (66.3%). Leaf 77,594 B, of which the verifier is 77,303 B; proof 283 items, 90,636 B. Mined at height 116 under standard policy. |
 | S_A, S_B (`settle_op_shared`) | **6,170 WU** for S_A (2 deposits, 1 transfer, 1 withdrawal: S1's batch above, which weighs 173,615 WU with its own verifier) and **5,344 WU** for S_B (1 deposit, 1 withdrawal). 15.6M and 12.8M varops. Mined at heights 117 and 118. |
 | Altered | **All three rejected**, by mempool and consensus: V with the two claims swapped and V with one claim altered (the verifier's claim check, `OP_VERIFY`); S_A with bridge B's certificate (`OP_EQUALVERIFY`). |
 | DA | Both trees rebuilt from chain data. |
@@ -83,6 +83,40 @@ Earlier runs, with the verifier in a separate transaction V and the freezes (bef
 | Guest cycles | 365,161 for the lifecycle batch S1 (672,293); 31,894 per transfer in a batch of 1,024 (`measurements/compact_rollup.json`). |
 | Image ID | `39e4ff42f8a5a72c14003a7a983eab5317da97e9a2470f28af3e5f39d5e00df5` (`main`: `2f5b61b0…`). |
 | Old root (`verifier_leaf.py old-root` → `measurements/zkproof_old_root_check.json`, branch `main`'s run with the stock verifiers) | The first run's receipt (2026-10-20, root `5edc9538`, kept in `fixtures/receipt-5edc9538/`), each verifier alone in a leaf: it passes the old verifier (control: 1,851,205,189 varops) and fails both the same verifier with only the root changed and the current one, at the output-globals check early in the verifier (`OP_VERIFY`). |
+
+## Proving on the Apple GPU (branch `scale`)
+
+`bridge-host` proves on the GPU through Metal when the machine has one; `RISC0_PROVER_HAL=cpu` forces the CPU in the
+same binary, and `stats.json` records the prover as `hal`. The image ID and the inner control root don't change. For
+each input, the Metal and CPU receipts have the same claim digest, journal, control ID, control root and seal size.
+
+RISC Zero 3.0.6 has no Metal prover, so `patches/risc0-metal.patch` adds one on risc0-zkp's Metal HAL. No Metal kernel
+was written. NTT, Merkle commits and FRI run on the GPU; `witgen`, `accum` and `eval_check` run the CPU kernels on the
+shared buffers. Segments, lift and join use Metal. The final proof stays on the CPU, because `sha-256-padded-t26` has
+no Metal hash.
+
+Apple M4 Pro, 20 GPU cores, 10 CPU threads, on AC power, one run per row (`measurements/zkproof_prover.json`):
+
+| Batch | User cycles | Segments | Prover | Proving segments | Lift + join | Final proof | Wall | Peak |
+|---|---|---|---|---|---|---|---|---|
+| S1 | 365,943 | 1 | CPU | 41.8 s | 9.8 s | 20.6 s | 72.3 s | 4.9 GB |
+| S1 | 365,943 | 1 | Metal | 16.3 s | 2.4 s | 46.3 s | 65.1 s | 5.1 GB |
+| 256 transfers | 9,023,915 | 10 | CPU | 976.1 s | 242.8 s | 164.6 s | 1,383.6 s | 10.0 GB |
+| 256 transfers | 9,023,915 | 10 | Metal | 351.5 s | 47.0 s | 29.5 s | 427.9 s | 10.2 GB |
+| 1,024 transfers | 32,695,224 | 37 | Metal | 1,258.3 s | 180.0 s | 29.0 s | 1,467.8 s | 10.1 GB |
+
+- **Per machine.** In a batch of 1,024, one M4 Pro proves **0.70 transfers per second** (1.43 s each), which is
+  **8.2 WU per second** at 11.7 WU per transfer. The CPU alone would be about 3× slower.
+- **Speed.** Metal runs 22.7 k user cycles per second through segments, lift and join; the CPU runs 7.4 k, so Metal is
+  3.06× faster on the 256-transfer batch. The final proof is per batch and is not in these rates.
+- **A full block.** 341,518 transfers every 600 s take **799 M4 Pros** (`compact_rollup.json`), against the 697 derived
+  earlier from an older per-segment time.
+- **End to end.** `regtest_one_batch.py` and `regtest_shared.py` pass with Metal receipts: S1, V, S_A and S_B are mined
+  at the weights above, and every altered transaction is rejected.
+- **Where Metal's time goes.** rv32im `eval_check`, still on the CPU, is 13.1 s of S1's 16.3 s segment.
+- **The final proof's time varies.** It took 21–165 s across runs, on the CPU in both modes, so the wall times of small
+  batches don't compare. The 28-bit grinding is a random search and the likely cause; it was not timed on its own.
+- **Not done.** Nothing has been measured on CUDA, because this machine has no NVIDIA GPU.
 
 ## How the proof is bound to the settlement
 
@@ -126,12 +160,15 @@ pieces at any blowup, the grinding nonce, the t26 suite, `identity_sha256_padded
 generator with `patches/generator.patch` (parametrized by `GSR_FRI_PARAMS`), at `GSR_GENERATOR` (default
 `projects/gsr-script-proofs/param/risc0-succinct/tools`). To rebuild the fork:
 `cp -Rc projects/risc0-stock projects/risc0-param && git -C projects/risc0-param apply <this>/patches/risc0-param.patch`.
+The host builds against `projects/risc0-param-metal`, that tree with `patches/risc0-metal.patch`:
+`cp -Rc projects/risc0-param projects/risc0-param-metal && patch -d projects/risc0-param-metal -p1 < <this>/patches/risc0-metal.patch`.
+The host and `risc0-build` must both come from it; the guest still builds from `projects/risc0-stock`.
 
 **Limits.** The receipt's `proof_system_info` does not name the FRI parameters; the verifier binds them through
 its pinned control ID and root (the code tree depends on blowup and suite) and its fixed item sizes. The
 parameters are process-wide while a proof runs (one proof per process here). RISC Zero still stores each digest
 as 32 B with 6 zero bytes, so the native seal is malleable in bytes the verifier never reads; the Script witness
-carries 26 B. The proving cost moves to the final step: 36 s and 4.9 GB peak here, against about 5 s stock.
+carries 26 B. The proving cost moves to the final step: 21–165 s and 4.9 GB peak here, against about 5 s stock.
 
 ## Reproducible image ID
 
@@ -152,7 +189,7 @@ Still assumed: the same toolchain (`rust-toolchain.toml`, the RISC Zero toolchai
 | `methods/guest` | The guest: `journal(input)` (= pi of one batch) → `commit_slice`. `src/bin/aggregate.rs`: the shared verifier's aggregation guest (gsr-bridge SPEC §5.1): `env::verify` per record `image_id ‖ pi`, journal `h_1 ‖ … ‖ h_m`. |
 | `methods/build.rs`, `remap-rustc.sh`, `guest/vendor/` | Reproducible image ID (above). |
 | `host/src/main.rs` | `bridge-host id \| exec <input> \| prove <input> <out> [params.json] \| agg-id \| agg-exec <claims> \| agg-prove <out> <params.json\|stock> <input>...`. `prove` runs segments → lift/join → `identity_sha256_padded` (with `params.json`: `identity_sha256_padded_with` under those parameters), verifies natively, and writes `receipt.json`, `seal.bin`, `journal.bin` and `stats.json`. `agg-prove` proves each settlement (succinct), then the aggregation with them as assumptions, and writes its padded receipt the same way. Built on `projects/risc0-param`. |
-| `fri-params.json`, `patches/` | The final proof's FRI parameters; the fork's and the generator's patches (above). |
+| `fri-params.json`, `patches/` | The final proof's FRI parameters; the fork's, the Metal prover's and the generator's patches (above). |
 | `stock_witness.py` | Witness items of a stock-parameter receipt, in a stock-configured process (for `regtest_one_batch.py`'s rejection checks) |
 | `fixtures/fri-params/` | This guest's receipt under those parameters (batch S1); the template of the verifier's control constants and the twin's seal |
 | `difftest.py` | Differential test: native run against the guest (executor) → `measurements/zkproof_difftest.json` |
@@ -167,7 +204,7 @@ Still assumed: the same toolchain (`rust-toolchain.toml`, the RISC Zero toolchai
 
 ```sh
 cd rollup/zkproof
-RISC0_SKIP_METAL=1 cargo build --release -p bridge-host && cargo build --release -p bridge-core --examples
+cargo build --release -p bridge-host && cargo build --release -p bridge-core --examples   # RISC0_SKIP_METAL=1: CPU only
 python3 difftest.py                    # ~10 s, executor only
 python3 verifier_leaf.py measure       # ~1 min with gsr anchor/compress cached in build/, ~9 min without
 python3 verifier_leaf.py old-root      # old receipt against the old and the stock-root verifier

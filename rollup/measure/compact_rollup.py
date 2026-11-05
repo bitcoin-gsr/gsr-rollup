@@ -9,11 +9,12 @@ measured in measurements/scalability.json (gsr-bridge a460d2c):
 - a block-sized settlement: 400 kWU per transaction is policy, not consensus. Consensus allows 4 MB stack elements
   in 0xc2 leaves and 4 MWU blocks, so a stand-in settlement whose DA fills a block with the real verifier is checked
   with the consensus code.
-Derived: proving time per transfer with the M4 Pro seconds per segment from scalability.json; transfers per block.
+Derived: proving time per transfer with the M4 Pro's measured seconds per cycle from zkproof_prover.json (segments, lift
+and join; the final proof is per batch); transfers per block.
 Writes measurements/compact_rollup.json.
 
   DYLD_LIBRARY_PATH=rollup/build/capnp-shim python3 rollup/measure/compact_rollup.py
-      (after `RISC0_SKIP_METAL=1 cargo build --release` in rollup/zkproof)
+      (after `cargo build --release` in rollup/zkproof)
 """
 import dataclasses
 import json
@@ -207,10 +208,10 @@ def main():
     zv = json.loads((M / "zkproof_v.json").read_text())
     verifier_wu = zv["real_settle"]["weight"] - zv["standin_settle"]["weight"]
     big_s = block_sized(zv["real_settle"]["weight"], verifier_wu)
-    seg_s, cps = sc["proving"]["seconds_per_segment"], sc["proving"]["user_cycles_per_segment"]
+    spc = json.loads((M / "zkproof_prover.json").read_text())["seconds_per_user_cycle"]
     old = sc["cycles_model"]
     tx = per["transfer_by_batch_size"][1024]        # a block's settlement has far larger batches; this is an upper bound
-    hours = lambda c, hal: round(c / cps * seg_s[hal] / 3600, 2)  # noqa: E731
+    hours = lambda c, hal: round(c * spc[hal] / 3600, 2)  # noqa: E731
     full = 920 * tx                                   # a full settlement of two-party transfers (L1-bound today)
     derived = {
         "per_account_in_tree": {"before": old["per_account_in_tree_D24"], "after": 0},
@@ -220,11 +221,11 @@ def main():
         "settlement_for_1M_accounts_empty_batch_hours_metal": {
             "before": sc["proving"]["current_guest_tree_rebuild_D24"]["1000000"]["hours_metal"],
             "after": hours(per["empty_batch_by_accounts"][100_000], "metal")},
-        "machine_seconds_per_transfer": {hal: round(tx / cps * seg_s[hal], 1) for hal in seg_s},
-        "transfers_per_m4_pro_metal": {"per_block": int(BLOCK_S / (tx / cps * seg_s["metal"])),
-                                       "per_day": int(BLOCK_S * T_OP / (tx / cps * seg_s["metal"]))},
+        "machine_seconds_per_transfer": {hal: round(tx * spc[hal], 1) for hal in spc},
+        "transfers_per_m4_pro_metal": {"per_block": int(BLOCK_S / (tx * spc["metal"])),
+                                       "per_day": int(BLOCK_S * T_OP / (tx * spc["metal"]))},
         "full_settlement_920_transfers": {"cycles": full, "hours_cpu": hours(full, "cpu"), "hours_metal": hours(full, "metal"),
-                                          "m4_pros_metal_to_settle_every_block": round(full / cps * seg_s["metal"] / BLOCK_S)},
+                                          "m4_pros_metal_to_settle_every_block": round(full * spc["metal"] / BLOCK_S)},
         "accounts_per_m4_pro": "not limited by proving: the witness grows with the batch, not with the tree",
     }
     l1, room = sc["l1_one_bridge"], sc["l1_one_bridge"]["room_WU"]
@@ -247,8 +248,8 @@ def main():
                                             "after_to_a_new_account": round(400_000 / to_new)},
         "base_layer_payments_per_block": sc["base_layer"]["payments_per_block"],
         "m4_pros_metal_to_prove_a_full_block_every_block": {
-            "between_existing_accounts": round(between * tx / cps * seg_s["metal"] / BLOCK_S),
-            "to_a_new_account": round(to_new * per["transfer_new"] / cps * seg_s["metal"] / BLOCK_S)},
+            "between_existing_accounts": round(between * tx * spc["metal"] / BLOCK_S),
+            "to_a_new_account": round(to_new * per["transfer_new"] * spc["metal"] / BLOCK_S)},
     }
     # Without the 400 kWU policy limit: one settlement may fill a block (consensus, measured above with the stand-in).
     croom = BLOCK_WEIGHT - zv["real_settle"]["weight"] - 10_000
@@ -261,7 +262,7 @@ def main():
         "transfers_per_block_to_a_new_account": int(croom // (nr["bytes_per_existing_account"] + nw)),
         "WU_per_transfer": round(BLOCK_WEIGHT / cb, 1),
         "vs_base_layer_payments_per_block": round(cb / sc["base_layer"]["payments_per_block"], 1),
-        "m4_pros_metal_to_prove_it_every_block": round(cb * tx / cps * seg_s["metal"] / BLOCK_S),
+        "m4_pros_metal_to_prove_it_every_block": round(cb * tx * spc["metal"] / BLOCK_S),
         "note": "derived from the measured bytes per record at 1M accounts; a block's worth of changes is denser, so "
                 "index gaps shrink and this is a lower bound on the DA side",
     }
