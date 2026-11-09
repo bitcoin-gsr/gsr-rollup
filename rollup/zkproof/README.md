@@ -15,44 +15,44 @@ This folder holds the side system's state-transition program in Rust (`core/`), 
 - Every regtest run proves its batches for real.
 - The guest's image ID does not depend on where the folders sit (see "Reproducible image ID").
 
-## Results (branch `scale`, with the final proof's FRI parameters; measured 2026-11-02 and again 2026-11-03 on the rebased bridge, the regtest runs again 2026-11-05 with Metal receipts, Apple M4 Pro; `main`'s values in parentheses)
+## Results (branch `scale`, with the final proof's FRI parameters; measured 2026-11-02, again 2026-11-09 after gsr-bridge D-39 (review 3 fixes), the regtest runs with Metal receipts, Apple M4 Pro; `main`'s values in parentheses)
 
 The guest is the ported one (image `39e4ff42…`, the same as gsr-bridge `scale-monolith`'s final guest) and the
 final proof uses the FRI parameters below.
 
-**The settlement with the real verifier** (`verifier_leaf.py measure` → `measurements/zkproof_v.json`; remeasured 2026-11-03 after gsr-bridge D-39)
+**The settlement with the real verifier** (`verifier_leaf.py measure` → `measurements/zkproof_v.json`; remeasured 2026-11-09 after gsr-bridge D-39)
 
 | | Result |
 |---|---|
-| Settlement of an empty batch, real leaf | **171,828 WU** (309,764); settle leaf 79,154 B, of which the verifier is 77,303 B (77,140); proof 283 items, 90,636 B (762, 227,724 B) |
-| The same with the twin leaf, on this guest's seal under those parameters (`fixtures/fri-params/`) | 171,863 WU. Consensus pass: 1,128,781,515 of 1,715,830,000 varops (65.8%); unrolled script 2,300,171 B (58% of 4 MB) |
-| The same with the stand-in | 3,205 WU, so the verifier adds **168,623 WU** (306,605). The shared leaves (below) add 64 WU to every settlement: a deeper control block and `CERT_ROOT` in the config |
+| Settlement of an empty batch, real leaf | **172,024 WU** (309,975); settle leaf 79,164 B, of which the verifier is 77,303 B (77,140); proof 283 items, 90,636 B (762, 227,724 B) |
+| The same with the twin leaf, on this guest's seal under those parameters (`fixtures/fri-params/`) | 172,059 WU. Consensus pass: 1,129,108,753 of 1,717,790,000 varops (65.7%); unrolled script 2,300,677 B (58% of 4 MB) |
+| The same with the stand-in | 3,401 WU, so the verifier adds **168,623 WU** (306,605). The shared leaves (below) add 64 WU to every settlement: a deeper control block and `CERT_ROOT` in the config |
 
 **One batch with a real receipt, verifier in the settlement** (`regtest_one_batch.py`, 2026-11-03 →
 `measurements/zkproof_regtest.json`)
 
 | | Result |
 |---|---|
-| Proof | 365,344 cycles, 1 segment, **157.3 s** wall on Metal at 10 threads: segment 16.3 s, lift/join 2.5 s, the final proof 138.5 s on the CPU (with its 28-bit grinding search, whose time varies from run to run: 20.6 s in the [CPU run below](#proving-on-the-apple-gpu-branch-scale)). Peak memory 5.1 GB. Verified natively under the final proof's parameters; fails under stock parameters (the host checks both). |
+| Proof | 370,949 cycles, 1 segment, **64.6 s** wall on Metal at 10 threads: segment 16.4 s, lift/join 2.4 s, the final proof 45.8 s on the CPU (with its 28-bit grinding search, whose time varies from run to run: 21–165 s, [below](#proving-on-the-apple-gpu-branch-scale)). Peak memory 5.1 GB. Verified natively under the final proof's parameters; fails under stock parameters (the host checks both). |
 | Receipt | Claim `1d659f27…0151`, suite `sha-256-padded-t26`. Inner control root `a54dc85a…1f56`, as predicted: the leaf regenerated from the receipt equals the one committed at genesis. |
-| S1 (operator; 2 deposits, 1 transfer, 1 withdrawal paying bob 30k) | **173,615 WU** (311,584). 1,134,462,014 of 1,732,350,000 varops (65.5%). Mined at height 114 under standard policy. |
+| S1 (operator; 2 deposits, 1 transfer, 1 withdrawal paying bob 30k) | **173,755 WU** (311,739). 1,134,796,814 of 1,733,750,000 varops (65.5%). Mined at height 114 under standard policy. |
 | Altered S1 | **All four rejected**, by mempool and consensus (`OP_VERIFY`): the receipt of another transition (only the beneficiary differs); the same batch's stock-parameter receipt; this receipt with the proof-of-work nonce + 1; a receipt made under the old root `5edc9538…5b01`. |
 | DA | The tree rebuilt from the genesis OP_RETURN and S1's DA blob has S1's root. |
 
-**Exits without the operator, real receipts** (`regtest_one_batch.py exit-prepare` and `exit-finish`, 2026-11-04 →
+**Exits without the operator, real receipts** (`regtest_one_batch.py exit-prepare` and `exit-finish`, 2026-11-09, `main`'s values in parentheses →
 `measurements/zkproof_exits.json`)
 
 | | `settle_forced` (S2) | `settle_any` (S3) |
 |---|---|---|
 | Settler | A watcher with no operator key, K blocks after the request | The same watcher, `T_op` blocks after S2 |
 | Pays | Carol's whole balance, 50,000 sats, to Carol's L1 address | Alice's whole balance, 150,000 sats, to Alice's L1 address |
-| Proof | 404,048 cycles, 1 segment, **93.7 s** wall, peak memory 4.9 GB | 419,506 cycles, 1 segment, **97.2 s** wall, peak memory 4.9 GB |
-| Settlement | **311,265 WU**. 1,860,911,481 of 3,109,350,000 varops (59.8%). Mined at height 119 under standard policy | **311,280 WU**. 1,860,807,399 of 3,109,500,000 varops (59.8%). Mined at height 122 under standard policy |
+| Proof | 313,741 cycles, 1 segment, **48.1 s** wall on Metal, peak memory 5.1 GB | 314,282 cycles, 1 segment, **42.7 s** wall on Metal, peak memory 5.1 GB |
+| Settlement | **173,280 WU** (311,265). 1,132,585,894 of 1,729,500,000 varops (65.5%). Mined at height 119 under standard policy | **173,278 WU** (311,280). 1,132,573,578 of 1,729,480,000 varops (65.5%). Mined at height 122 under standard policy |
 | Too early | Refused, non-BIP68-final: the request is younger than K | Refused, non-BIP68-final: the head is younger than `T_op` |
 
 The watcher rebuilds the tree from what the node serves: genesis's OP_RETURN and the DA item in each settlement's witness. After S3 the same replay gives S3's root.
 
-**The shared verifier transaction V with real proofs** (`regtest_shared.py`, 2026-11-03 →
+**The shared verifier transaction V with real proofs** (`regtest_shared.py`, 2026-11-09 →
 `measurements/zkproof_shared.json`; gsr-bridge SPEC §5.1)
 
 Two bridges, each with its own leaves and certificate root, settle one batch each without a verifier of their own: one aggregation receipt, checked
@@ -60,16 +60,16 @@ once in V, certifies both claims `H(image_id ‖ pi)`, and each settlement spend
 
 | | Result |
 |---|---|
-| Proof | Bridge A's batch (372,300 cycles) and bridge B's (311,408) proven succinct in 19 s each; the aggregation guest (`aggregate.rs`, image `9862e642…`, the same as the monolith's; 18,337 cycles) with both receipts as assumptions in 10 s; its final proof in 25 s. **72 s** wall on Metal at 10 threads, peak memory 5.1 GB. Verified natively under the final proof's parameters. |
+| Proof | Bridge A's batch (369,437 cycles) and bridge B's (303,840) proven succinct in 18 s each; the aggregation guest (`aggregate.rs`, image `9862e642…`, the same as the monolith's; 18,337 cycles) with both receipts as assumptions in 9.5 s; its final proof in 121.9 s (the grinding search). **168.5 s** wall on Metal at 10 threads, peak memory 5.1 GB. Verified natively under the final proof's parameters. |
 | Receipt | Claim `52444cc7…8129`, journal `claim_A ‖ claim_B`. The verifier regenerated from it equals the one in V's leaves, which were fixed (with VERIFY_ROOT, so in both bridges' ids) before any proof existed. |
-| V (`verify2`: G_v in; two certificates and the change out) | **169,913 WU**. 1,126,146,770 of 1,698,630,000 varops (66.3%). Leaf 77,594 B, of which the verifier is 77,303 B; proof 283 items, 90,636 B. Mined at height 116 under standard policy. |
-| S_A, S_B (`settle_op_shared`) | **6,170 WU** for S_A (2 deposits, 1 transfer, 1 withdrawal: S1's batch above, which weighs 173,615 WU with its own verifier) and **5,344 WU** for S_B (1 deposit, 1 withdrawal). 15.6M and 12.8M varops. Mined at heights 117 and 118. |
+| V (`verify2`: G_v in; two certificates and the change out) | **169,913 WU**. 1,126,162,100 of 1,698,630,000 varops (66.3%). Leaf 77,594 B, of which the verifier is 77,303 B; proof 283 items, 90,636 B. Mined at height 116 under standard policy. |
+| S_A, S_B (`settle_op_shared`) | **6,310 WU** for S_A (2 deposits, 1 transfer, 1 withdrawal: S1's batch above, which weighs 173,755 WU with its own verifier) and **5,512 WU** for S_B (1 deposit, 1 withdrawal). 15.9M and 13.1M varops. Mined at heights 117 and 118. |
 | Altered | **All three rejected**, by mempool and consensus: V with the two claims swapped and V with one claim altered (the verifier's claim check, `OP_VERIFY`); S_A with bridge B's certificate (`OP_EQUALVERIFY`). |
 | DA | Both trees rebuilt from chain data. |
 
-Per settlement this is (169,913 + 6,170 + 5,344) / 2 = 90,714 WU at two claims per V. With 32 claims V grows by
+Per settlement this is (169,913 + 6,310 + 5,512) / 2 = 90,868 WU at two claims per V. With 32 claims V grows by
 9,697 WU to 179,610 and each settlement by 1,290 WU (V's 30 more outputs, which its witness carries), so S1's batch
-costs 7,460 + 179,610 / 32 = **13,073 WU** instead of 173,615 (derived from the measured weights and the stand-in's
+costs 7,600 + 179,610 / 32 = **13,213 WU** instead of 173,755 (derived from the measured weights and the stand-in's
 exact per-claim sizes). A 4 MWU block then holds about 300 such settlements instead of 23.
 
 Earlier runs, with the verifier in a separate transaction V and the freezes (before D-3 and D-34), are at tag
@@ -109,7 +109,7 @@ Apple M4 Pro, 20 GPU cores, 10 CPU threads, on AC power, one run per row (`measu
   **8.2 WU per second** at 11.7 WU per transfer. The CPU alone would be about 3× slower.
 - **Speed.** Metal runs 22.7 k user cycles per second through segments, lift and join; the CPU runs 7.4 k, so Metal is
   3.06× faster on the 256-transfer batch. The final proof is per batch and is not in these rates.
-- **A full block.** 341,518 transfers every 600 s take **799 M4 Pros** (`compact_rollup.json`), against the 697 derived
+- **A full block.** 341,500 transfers every 600 s take **799 M4 Pros** (`compact_rollup.json`), against the 697 derived
   earlier from an older per-segment time.
 - **End to end.** `regtest_one_batch.py` and `regtest_shared.py` pass with Metal receipts: S1, V, S_A and S_B are mined
   at the weights above, and every altered transaction is rejected.

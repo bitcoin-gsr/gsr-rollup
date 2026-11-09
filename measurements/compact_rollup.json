@@ -264,32 +264,32 @@
   {
    "transfers_to_new_accounts": 1,
    "da_bytes": 42,
-   "weight": 3658,
-   "weight_minus_da": 3616
+   "weight": 3668,
+   "weight_minus_da": 3626
   },
   {
    "transfers_to_new_accounts": 10,
    "da_bytes": 381,
-   "weight": 3999,
-   "weight_minus_da": 3618
+   "weight": 4009,
+   "weight_minus_da": 3628
   },
   {
    "transfers_to_new_accounts": 50,
    "da_bytes": 1821,
-   "weight": 5439,
-   "weight_minus_da": 3618
+   "weight": 5449,
+   "weight_minus_da": 3628
   },
   {
    "transfers_to_new_accounts": 100,
    "da_bytes": 3621,
-   "weight": 7239,
-   "weight_minus_da": 3618
+   "weight": 7249,
+   "weight_minus_da": 3628
   },
   {
    "transfers_to_new_accounts": 300,
    "da_bytes": 10826,
-   "weight": 14444,
-   "weight_minus_da": 3618
+   "weight": 14454,
+   "weight_minus_da": 3628
   }
  ],
  "q5_before_after": {
@@ -322,16 +322,16 @@
  },
  "consensus_limit": {
   "block_sized_settlement": {
-   "da_bytes": 3818172,
+   "da_bytes": 3817976,
    "standin_weight": 3821380,
-   "standin_varops": 159092911,
+   "standin_varops": 159412525,
    "standin_budget": 38211000000,
    "weight_with_real_verifier": 3990003
   },
-  "room_WU": 3818172,
-  "transfers_per_block_between_existing_accounts": 341518,
+  "room_WU": 3817976,
+  "transfers_per_block_between_existing_accounts": 341500,
   "transfers_per_second": 569,
-  "transfers_per_block_to_a_new_account": 88650,
+  "transfers_per_block_to_a_new_account": 88645,
   "WU_per_transfer": 11.7,
   "vs_base_layer_payments_per_block": 52.6,
   "m4_pros_metal_to_prove_it_every_block": 799,

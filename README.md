@@ -19,14 +19,14 @@ verifier). `git diff main..scale` shows the whole difference.
 | The guest takes only the touched part of the tree; requests name their account, 179 B (Q12, 3616e72) | An empty batch is 35,916 cycles at 1k, 16k or 100k accounts (`main`: 54,300 cycles per account in the tree) |
 | Diff-encoded DA (Q5, 025b7e8) | 5.59 WU per changed existing account, 36.96 per new one (`main`: 49) |
 | Batch signature check (9c95028), then two cycle passes (cd09afb, 36f6269) | 31,894 cycles per transfer in a batch of 1,024 (`main`: 379,276) |
-| The final proof with 18 queries at inverse rate 16 (blowup 2⁴), 28-bit grinding and 26-byte digests ([rollup/zkproof/](rollup/zkproof/README.md#fri-parameters-of-the-final-proof-branch-scale)) | The verifier adds 168,623 WU to a settlement (`main`: 306,605); a real S1 weighs 173,615 WU (311,584) and was mined on regtest; conjectured soundness 100 bits by the query formula, as stock |
-| Shared verifier transaction V (Q13/Q14, 667b351, d0d9a5c, dce70bd; the bridge's part on gsr-bridge `scale`, SPEC §5.1): the aggregation guest `aggregate.rs`, `bridge-host agg-prove`, `program_id` = the image ID | Real proofs on regtest (`regtest_shared.py` → `measurements/zkproof_shared.json`): one V of 169,913 WU certifies the batches of two bridges, whose settlements weigh 6,170 and 5,344 WU; all mined. At 32 claims per V, S1's batch costs 13,073 WU instead of 173,615 (derived) |
+| The final proof with 18 queries at inverse rate 16 (blowup 2⁴), 28-bit grinding and 26-byte digests ([rollup/zkproof/](rollup/zkproof/README.md#fri-parameters-of-the-final-proof-branch-scale)) | The verifier adds 168,623 WU to a settlement (`main`: 306,605); a real S1 weighs 173,755 WU (311,739) and was mined on regtest; conjectured soundness 100 bits by the query formula, as stock |
+| Shared verifier transaction V (Q13/Q14, 667b351, d0d9a5c, dce70bd; the bridge's part on gsr-bridge `scale`, SPEC §5.1): the aggregation guest `aggregate.rs`, `bridge-host agg-prove`, `program_id` = the image ID | Real proofs on regtest (`regtest_shared.py` → `measurements/zkproof_shared.json`): one V of 169,913 WU certifies the batches of two bridges, whose settlements weigh 6,310 and 5,512 WU; all mined. At 32 claims per V, S1's batch costs 13,213 WU instead of 173,755 (derived) |
 | Proving on the Apple GPU ([rollup/zkproof/](rollup/zkproof/README.md#proving-on-the-apple-gpu-branch-scale)) | 0.70 transfers per second per M4 Pro in a batch of 1,024, about 3× the CPU; about 800 M4 Pros for a full block |
 
-At the consensus limit, one settlement filling a 4 MWU block carries 341,518 transfers between existing accounts
+At the consensus limit, one settlement filling a 4 MWU block carries 341,500 transfers between existing accounts
 (11.7 WU each, derived from the measured DA sizes; the block-sized settlement itself passes gsr consensus with the
-stand-in, 3,821,380 WU + 168,623 for the verifier). Under the 400 kWU policy limit a settlement has 228,172 WU of
-room (`main`: 90,235). The guest's image ID is `39e4ff42…`, the same as the monolith's final guest, and
+stand-in, 3,821,380 WU + 168,623 for the verifier). Under the 400 kWU policy limit a settlement has 227,975 WU of
+room (`main`: 90,024). The guest's image ID is `39e4ff42…`, the same as the monolith's final guest, and
 `difftest.py` passes 51/51. Still to port, as a bridge change on gsr-bridge `scale`: 256 deposits and requests per
 settlement (Q9).
 

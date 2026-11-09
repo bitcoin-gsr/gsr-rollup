@@ -2,15 +2,15 @@
  "image_id": "39e4ff42f8a5a72c14003a7a983eab5317da97e9a2470f28af3e5f39d5e00df5",
  "aggregation_image_id": "9862e642cac941f0d9923100122f3217cf5e76b05bf761cc982918007df6d55d",
  "claims": [
-  "a00b5d4894506bec58fd0d62c41575f8aa633693cb76821798a798f229def3ee",
-  "dc5eb649af2877088a69e03c0f5ff7bd9e4bb9ee1f996b581584129a4b468c88"
+  "49eab0cd3b4b13011a53b99b7f58e326bd56e035d28fe37fa147ca39d62b7eb9",
+  "c5a48b3a742caa578eff6409f91fb8a0e3db5a432c3f555e996bfed205979845"
  ],
- "aggregation_receipt_claim": "d06ce689f87ab1acb3c0e8dd800e18ca2744d37d0f43fea9a36fb31e41916888",
+ "aggregation_receipt_claim": "d4e50b0655c0a05fd3e1ce766d6b489a53debc0ca181706c4f573f813bb9f919",
  "control_root": "0917c2bbb153de28cd26a5702459e5fca5071d3fd6c65421d0fa000000000000",
  "inner_control_root": "a54dc85ac99f851c92d7c96d7318af41dbe7c0194edfcc37eb4d422a998c1f56",
  "hashfn": "sha-256-padded-t26",
  "stats": {
-  "aggregate_succinct_seconds": 9.915626375,
+  "aggregate_succinct_seconds": 9.543422333,
   "cycles_total": 65536,
   "cycles_user": 18337,
   "fri_params": {
@@ -23,29 +23,29 @@
   },
   "hal": "metal",
   "hashfn": "sha-256-padded-t26",
-  "identity_sha256_padded_seconds": 24.742869625,
+  "identity_sha256_padded_seconds": 121.94922725,
   "image_id": "9862e642cac941f0d9923100122f3217cf5e76b05bf761cc982918007df6d55d",
   "seal_words": 25076,
   "segments": 1,
   "settlements": [
    {
-    "cycles_user": 372300,
+    "cycles_user": 369437,
     "input": "rollup/zkproof/build/regtest-shared/input_a.bin",
-    "seconds": 18.770758375,
+    "seconds": 18.473817166,
     "segments": 1
    },
    {
-    "cycles_user": 311408,
+    "cycles_user": 303840,
     "input": "rollup/zkproof/build/regtest-shared/input_b.bin",
-    "seconds": 18.654904584,
+    "seconds": 18.52141,
     "segments": 1
    }
   ]
  },
  "proving": {
-  "wall_seconds": 72.11,
-  "user_cpu_seconds": 640.53,
-  "peak_memory_bytes": 5057826560,
+  "wall_seconds": 168.52,
+  "user_cpu_seconds": 1609.47,
+  "peak_memory_bytes": 5057531576,
   "machine": "Apple M4 Pro"
  },
  "aggregation_verifier": {
@@ -93,13 +93,13 @@
   "verify16": 78773,
   "verify32": 80179
  },
- "settle_op_shared_bytes": 2107,
+ "settle_op_shared_bytes": 2117,
  "V": {
   "label": "V (verify2): the aggregation receipt certifies both settlements",
-  "txid": "e2902f3733111cd87e12eb270f75f81d86c79e612ca002fc77c5c332e703159a",
+  "txid": "0063cc300cd294216f91504ef7cd6894215d90292eabfc16c7a0ecce624c9f56",
   "weight": 169913,
   "vsize": 42479,
-  "varops": 1126146770,
+  "varops": 1126162100,
   "varops_budget": 1698630000,
   "consensus_error": null,
   "accepted": true,
@@ -109,11 +109,11 @@
  },
  "S_A": {
   "label": "S_A settle_op_shared: its certificate instead of a proof",
-  "txid": "e142ab89bef2e76d9b5018213a1501858f51c882128673a5147a95159ccee32c",
-  "weight": 6170,
-  "vsize": 1543,
-  "varops": 15618674,
-  "varops_budget": 57400000,
+  "txid": "6cab8cef046ee11d67d255201e24c990ec0d8bf5d2802119868bb6f17667b43d",
+  "weight": 6310,
+  "vsize": 1578,
+  "varops": 15932124,
+  "varops_budget": 58800000,
   "consensus_error": null,
   "accepted": true,
   "reject": null,
@@ -123,11 +123,11 @@
  },
  "S_B": {
   "label": "S_B settle_op_shared: its certificate instead of a proof",
-  "txid": "f5daa6ad78dcee5a64f35db4300a42b16b8607c866532dca6f3dc58a5f408bd5",
-  "weight": 5344,
-  "vsize": 1336,
-  "varops": 12798111,
-  "varops_budget": 49640000,
+  "txid": "c97188edcf97af096dfebf39285ca18964921309c6d0475255bd42352d1d2b30",
+  "weight": 5512,
+  "vsize": 1378,
+  "varops": 13118455,
+  "varops_budget": 51320000,
   "consensus_error": null,
   "accepted": true,
   "reject": null,
@@ -137,14 +137,14 @@
  },
  "da_replay_roots_match": true,
  "comparison": {
-  "S1_own_verifier_weight": 173615,
-  "V_plus_both_settlements_weight": 181427,
-  "per_settlement_weight_shared": 90713.5
+  "S1_own_verifier_weight": 173755,
+  "V_plus_both_settlements_weight": 181735,
+  "per_settlement_weight_shared": 90867.5
  },
  "transactions": [
   {
    "label": "genesis of bridge A (real verifier; shared leaves)",
-   "txid": "090e573cb4b7ac4f458333087f724b57802ced6cc4a3fe05956df3e6d34197ac",
+   "txid": "1f5263566d633ddc8d480fb37f37dad39095990220bafdf6cead46c6fd47ba75",
    "weight": 812,
    "vsize": 203,
    "varops": 0,
@@ -157,7 +157,7 @@
   },
   {
    "label": "genesis of bridge B (real verifier; shared leaves)",
-   "txid": "b675508608b16ccb085dd1dbf3e2aa74e38d3433182824d875959dc4ae9123fa",
+   "txid": "21f46d7961597148d4c3076f614d56be606d93166b48c98f235edc7c2740258c",
    "weight": 812,
    "vsize": 203,
    "varops": 0,
@@ -170,7 +170,7 @@
   },
   {
    "label": "deposit alice 200k to bridge A",
-   "txid": "fe798171e21edc60166c5e3a3be6dbc27043708979cd4648aa3a9b02714b49ce",
+   "txid": "d61083c0e95238ec8938c8d0b6b72dd7a22decce3db828bcb30a587d4e73ee9e",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -182,7 +182,7 @@
   },
   {
    "label": "deposit bob 150k to bridge A",
-   "txid": "e49891a7d42dddd28092ba049205a6554948a1fa84cce586a8756a3bcb601da4",
+   "txid": "80734f85e746cf9d9b105f9adbed55d1e1691db847c66e72567a0b55cf0f3981",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -194,7 +194,7 @@
   },
   {
    "label": "deposit carol 120k to bridge B",
-   "txid": "0dcfa7930fe51e2744f8af4cfb2ec2ab23ef505f0292efe2fc1e617aa40ecbac",
+   "txid": "813500281b55904873b701f3038f667c9587e2cf3678c04e04f8304f6da5d188",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -206,7 +206,7 @@
   },
   {
    "label": "G_v: the prover's VSPK (VERIFY_ROOT fixed before any proof exists)",
-   "txid": "0e28892b1432194a218ce0060a0051f57e4f4a188de3bb715a6c6e5d9561b74b",
+   "txid": "c37a3e38af23153fac2a401f0bf0ba6c83f49490069f4a9c0e3060bc81b318a2",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -219,7 +219,7 @@
   },
   {
    "label": "NEG V with the two claims swapped",
-   "txid": "efa2e708c12d552e4bba159c1009aabf2c53d59c99437b3514071fd9815e0c8d",
+   "txid": "df43029b0003474a9efc2074d335888b29e8088941882c63fd8fb4a59cadccb0",
    "weight": 169913,
    "vsize": 42479,
    "varops": null,
@@ -231,7 +231,7 @@
   },
   {
    "label": "NEG V with one claim altered",
-   "txid": "9ee321226339329397da60f306c650a2408095b05309da453208752ce29e2437",
+   "txid": "0d38ed72015dfa99ce2e8c6907466627b0c8c9773f2b38631843ca19d12690aa",
    "weight": 169913,
    "vsize": 42479,
    "varops": null,
@@ -243,10 +243,10 @@
   },
   {
    "label": "V (verify2): the aggregation receipt certifies both settlements",
-   "txid": "e2902f3733111cd87e12eb270f75f81d86c79e612ca002fc77c5c332e703159a",
+   "txid": "0063cc300cd294216f91504ef7cd6894215d90292eabfc16c7a0ecce624c9f56",
    "weight": 169913,
    "vsize": 42479,
-   "varops": 1126146770,
+   "varops": 1126162100,
    "varops_budget": 1698630000,
    "consensus_error": null,
    "accepted": true,
@@ -256,11 +256,11 @@
   },
   {
    "label": "NEG S_A with bridge B's certificate",
-   "txid": "cff7b58d2c17b8ea1f21bd6d3e54f04df41876869281647456692df13bd9e99a",
-   "weight": 6170,
-   "vsize": 1543,
+   "txid": "3921fd822ffa7ede22646a49f52938e989075df0a05419b0f9c04816876a8e90",
+   "weight": 6310,
+   "vsize": 1578,
    "varops": null,
-   "varops_budget": 57400000,
+   "varops_budget": 58800000,
    "consensus_error": "EQUALVERIFY",
    "accepted": false,
    "reject": "mempool-script-verify-flag-failed (Script failed an OP_EQUALVERIFY operation)",
@@ -268,11 +268,11 @@
   },
   {
    "label": "S_A settle_op_shared: its certificate instead of a proof",
-   "txid": "e142ab89bef2e76d9b5018213a1501858f51c882128673a5147a95159ccee32c",
-   "weight": 6170,
-   "vsize": 1543,
-   "varops": 15618674,
-   "varops_budget": 57400000,
+   "txid": "6cab8cef046ee11d67d255201e24c990ec0d8bf5d2802119868bb6f17667b43d",
+   "weight": 6310,
+   "vsize": 1578,
+   "varops": 15932124,
+   "varops_budget": 58800000,
    "consensus_error": null,
    "accepted": true,
    "reject": null,
@@ -282,11 +282,11 @@
   },
   {
    "label": "S_B settle_op_shared: its certificate instead of a proof",
-   "txid": "f5daa6ad78dcee5a64f35db4300a42b16b8607c866532dca6f3dc58a5f408bd5",
-   "weight": 5344,
-   "vsize": 1336,
-   "varops": 12798111,
-   "varops_budget": 49640000,
+   "txid": "c97188edcf97af096dfebf39285ca18964921309c6d0475255bd42352d1d2b30",
+   "weight": 5512,
+   "vsize": 1378,
+   "varops": 13118455,
+   "varops_budget": 51320000,
    "consensus_error": null,
    "accepted": true,
    "reject": null,

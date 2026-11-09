@@ -1,7 +1,7 @@
 {
  "inputs": {
-  "S_base_WU": 3206,
-  "S_per_deposit_WU": 789,
+  "S_base_WU": 3402,
+  "S_per_deposit_WU": 761,
   "S_per_request_WU": 1054,
   "S_per_transfer_new_account_WU": 36,
   "S_per_withdrawal_WU": 172,
@@ -12,25 +12,25 @@
  "label": "derived from measured weights (zkproof_v.json, cost_model.json)",
  "capacity_per_settlement": {
   "risc0": {
-   "fixed_per_settlement_WU": 171829,
+   "fixed_per_settlement_WU": 172025,
    "settlements_per_block_consensus": {
     "empty": 23,
     "with_RMAX_requests": 19
    },
    "consensus_block": {
     "limit_WU": 4000000,
-    "room_WU": 3828171,
+    "room_WU": 3827975,
     "deposits": 32,
     "requests": 32,
-    "transfers_to_new_accounts": 106017,
+    "transfers_to_new_accounts": 106011,
     "withdrawals_from_distinct_accounts": 250
    },
    "relay_policy_tx": {
     "limit_WU": 400000,
-    "room_WU": 228171,
+    "room_WU": 227975,
     "deposits": 32,
     "requests": 32,
-    "transfers_to_new_accounts": 6318,
+    "transfers_to_new_accounts": 6313,
     "withdrawals_from_distinct_accounts": 250
    }
   }
@@ -39,36 +39,36 @@
   {
    "verifier": "risc0",
    "V_WU": 168623,
-   "fixed_per_settlement_WU": 171829,
+   "fixed_per_settlement_WU": 172025,
    "transfers_per_settlement": 10,
-   "WU_per_transfer": 17219.0
+   "WU_per_transfer": 17238.6
   },
   {
    "verifier": "risc0",
    "V_WU": 168623,
-   "fixed_per_settlement_WU": 171829,
+   "fixed_per_settlement_WU": 172025,
    "transfers_per_settlement": 100,
-   "WU_per_transfer": 1754.4
+   "WU_per_transfer": 1756.4
   },
   {
    "verifier": "risc0",
    "V_WU": 168623,
-   "fixed_per_settlement_WU": 171829,
+   "fixed_per_settlement_WU": 172025,
    "transfers_per_settlement": 1000,
-   "WU_per_transfer": 207.9
+   "WU_per_transfer": 208.1
   },
   {
    "verifier": "risc0",
    "V_WU": 168623,
-   "fixed_per_settlement_WU": 171829,
-   "transfers_per_settlement": 6318,
-   "WU_per_transfer": 63.3
+   "fixed_per_settlement_WU": 172025,
+   "transfers_per_settlement": 6313,
+   "WU_per_transfer": 63.4
   },
   {
    "verifier": "risc0",
    "V_WU": 168623,
-   "fixed_per_settlement_WU": 171829,
-   "transfers_per_settlement": 106017,
+   "fixed_per_settlement_WU": 172025,
+   "transfers_per_settlement": 106011,
    "WU_per_transfer": 37.7
   }
  ]
