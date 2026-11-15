@@ -37,6 +37,7 @@ or new account that would create such a balance makes the batch invalid.
 | `rollup/tests/live_runs.py` | `regtest`: lifecycle, fallback, the operator gone (everyone exits in one forced settlement), censorship (`settle_forced`), attacks, reorg → `measurements/live_regtest.json` |
 | `rollup/measure/` | Settlement weights vs batch contents (`measure_costs.py`), batch capacity and per-transfer costs (`amortize.py`) |
 | [wallet/](wallet/README.md) | A local web playground: Alice, Bob and the operator on a private regtest node, with the stand-in or real RISC Zero proofs |
+| [operator/](operator/README.md) | The operator on gsr-net (the public GSR signet) with a JSON API for programs and agents, and a standard-library client |
 | `rollup/paths.py` | Puts the bridge's modules on `sys.path`; every script imports it |
 
 ## Running
