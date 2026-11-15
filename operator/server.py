@@ -133,8 +133,9 @@ class RegtestNode(Rpc, Regtest):
 
 # ---------------------------------------------------------------------- operator
 class Operator:
-    def __init__(self, chain, data, verifier, batch_wait):
+    def __init__(self, chain, data, verifier, batch_wait, max_ops):
         self.chain, self.data, self.verifier, self.batch_wait = chain, data, verifier, batch_wait
+        self.max_ops = max_ops
         self.lock = threading.RLock()
         self.changed = threading.Condition(self.lock)   # notified when an op changes status (long polls)
         self.proving = None
@@ -284,7 +285,7 @@ class Operator:
                     s.head_height[txid] = height
                     for o in s.ops.values():
                         if o.get("txid") == txid and o["status"] == "broadcast":
-                            o["status"], o["height"] = "confirmed", height
+                            o |= {"status": "confirmed", "height": height, "confirmed_at": time.time()}
                             moved = True
                 for o in tx["vout"]:
                     spk = bytes.fromhex(o["scriptPubKey"]["hex"])
@@ -430,12 +431,17 @@ class Operator:
         if self.proving or not self.s.queue:
             return
         deps, rest = self.batch_ops()
+        rest = rest[:self.max_ops]   # bounds the proof: a transfer costs ~306k guest cycles
         if not deps and not rest:
             return
         if time.time() - min(o["queued_at"] for o in deps + rest) < self.batch_wait:
             return
         self.top_up()
-        b, new_tree, tr = self.proj
+        try:
+            b, new_tree, tr = self.run(deps, rest)
+        except ledger.BatchRejected as e:   # the queue's prefix must run like the whole queue; it should
+            self.prove_error = f"next batch rejected by the program: {e}"
+            return
         ids = [o["id"] for o in deps + rest]
         h = self.s.bridge.head
         job = {"ids": ids, "deps": deps, "batch": b, "new_tree": new_tree, "tr": tr, "seq": h.seq + 1,
@@ -465,6 +471,9 @@ class Operator:
             (d / "prove.log").write_text(p.stdout + p.stderr)
             if p.returncode:
                 raise RuntimeError(f"bridge-host prove exited with {p.returncode}")
+            stats = next((json.loads(x) for x in p.stdout.splitlines() if x.startswith("{")), {})
+            job["stats"] = {k: stats.get(k) for k in ("cycles_user", "cycles_total", "segments",
+                                                      "segment_proving_seconds", "lift_join_seconds")}
             receipt = json.loads((d / "receipt.json").read_text())
             if receipt["journal"] != transactions.pi_of(bid, job["tr"].th()).hex():
                 raise RuntimeError("the receipt's journal is not this batch's pi")
@@ -525,11 +534,15 @@ class Operator:
         self.add_coin(transactions.utxo_of(S, len(S.vout) - 1))
         br.advance(S, *adv)
         s.heads.append({"seq": br.head.seq, "txid": S.txid_hex, "tree": br.head.side})
+        b, now = job["batch"], time.time()
         s.batches.append({"seq": br.head.seq, "txid": S.txid_hex, "weight": S.get_weight(), "ops": job["ids"],
+                          "deposits": len(b.deposits), "transfers": len(b.transfers),
+                          "withdrawals": len(b.withdrawals), "da_bytes": len(job["tr"].da),
                           "fee": sum(o.nValue for o in spent) - sum(o.nValue for o in S.vout),
-                          "proved_in": job.get("proved_in"), "broadcast_at": time.time()})
+                          "proved_in": job.get("proved_in"), "prove_started_at": job["started"],
+                          "broadcast_at": now} | job.get("stats", {}))
         for i in job["ids"]:
-            s.ops[i] |= {"status": "broadcast", "txid": S.txid_hex, "error": None}
+            s.ops[i] |= {"status": "broadcast", "txid": S.txid_hex, "error": None, "broadcast_at": now}
         self.proving = None
         self.refresh()
         self.save()
@@ -571,7 +584,7 @@ class Operator:
 
     def view_op(self, o):
         v = {k: o.get(k) for k in ("id", "type", "status", "from", "to", "address", "amount", "nonce", "batch",
-                                   "txid", "height", "error")}
+                                   "txid", "height", "error", "queued_at", "broadcast_at", "confirmed_at")}
         v["confirmations"] = self.confirmations(o.get("height"))
         if o["type"] == "deposit":
             v["deposit_outpoint"] = o["id"]
@@ -640,10 +653,19 @@ class Operator:
                 "last_error": self.prove_error,
                 "operator": {"account": s.l2_pk.hex(), "fee_wallet_sats": self.fee_balance(),
                              "fee_address": self.node.addr(s.fee.spk)},
-                "batches": [{k: b[k] for k in ("seq", "txid", "weight", "fee", "proved_in")} |
-                            {"ops": len(b["ops"]), "confirmations": self.confirmations(s.head_height.get(b["txid"]))}
-                            for b in s.batches[::-1][:10]],
+                "batches": [self.view_batch(b) for b in s.batches[::-1][:10]],
             }
+
+    def view_batch(self, b):
+        v = {k: b.get(k) for k in ("seq", "txid", "weight", "fee", "deposits", "transfers", "withdrawals",
+                                   "da_bytes", "proved_in", "segments", "cycles_user", "prove_started_at",
+                                   "broadcast_at")}
+        v |= {"ops": len(b["ops"]), "confirmations": self.confirmations(self.s.head_height.get(b["txid"]))}
+        return {k: x for k, x in v.items() if x is not None}
+
+    def batches(self):
+        with self.lock:
+            return {"batches": [self.view_batch(b) for b in self.s.batches]}
 
     def next_batch_in(self):
         if self.proving or not self.s.queue:
@@ -682,6 +704,8 @@ class Operator:
                 {"method": "GET", "path": "/v1", "does": "this description"},
                 {"method": "GET", "path": "/v1/status", "does": "height, bridge head, queue, proof in progress, recent "
                  "batches"},
+                {"method": "GET", "path": "/v1/batches", "does": "every settlement: ops by type, weight, fee, "
+                 "on-chain data bytes, proving time, guest cycles and segments"},
                 {"method": "GET", "path": "/v1/accounts/{pk}", "does": "balances (available, settled, confirmed), "
                  "index, next_nonce, deposit address, recent ops"},
                 {"method": "POST", "path": "/v1/deposit-address", "body": {"pk": "hex32"},
@@ -718,7 +742,8 @@ class Operator:
             },
             "parameters": {"tree_depth": D, "max_accounts": 2 ** D, "dust": ledger.DUST,
                            "min_deposit": covenants.MIN_DEP, "deposit_refund_blocks": DEP_R, "T_op_blocks": T_OP,
-                           "K_blocks": K, "batch_wait_s": self.batch_wait, "deposits_per_batch": covenants.DMAX},
+                           "K_blocks": K, "batch_wait_s": self.batch_wait, "deposits_per_batch": covenants.DMAX,
+                           "ops_per_batch": self.max_ops},
             "trust": "The operator cannot move an account's coins without its key's signature, and a batch only "
                      "settles with a valid proof. It can delay or refuse messages; exits that bypass it (forced "
                      "requests, settle_forced) are part of the bridge but not of this API yet.",
@@ -776,6 +801,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.handle_api(OP.describe)
         if p == "/v1/status":
             return self.handle_api(OP.status)
+        if p == "/v1/batches":
+            return self.handle_api(OP.batches)
         if p.startswith("/v1/accounts/"):
             return self.handle_api(lambda: OP.account(hexb(p.rsplit("/", 1)[1], 32, "pk")))
         if p.startswith("/v1/ops/"):
@@ -831,11 +858,12 @@ def main():
                     help="stand-in (an oracle signature) only on regtest")
     ap.add_argument("--port", type=int, default=8750)
     ap.add_argument("--batch-wait", type=float, default=20, help="seconds a batch collects ops before proving")
+    ap.add_argument("--max-ops", type=int, default=32, help="transfers and withdrawals per batch (deposits: up to 32 more)")
     ap.add_argument("--block-secs", type=float, default=10, help="regtest: mine a block this often")
     a = ap.parse_args()
     if a.verifier == "stand-in" and a.chain != "regtest":
         ap.error("the stand-in verifier trusts an oracle key; use it on regtest only")
-    OP = Operator(a.chain, HERE / "data" / a.chain, a.verifier, a.batch_wait)
+    OP = Operator(a.chain, HERE / "data" / a.chain, a.verifier, a.batch_wait, a.max_ops)
     with OP.lock:
         OP.start()
     stop = threading.Event()
