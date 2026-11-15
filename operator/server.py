@@ -175,14 +175,15 @@ class Operator:
             self.s = pickle.loads(state.read_bytes())
             if self.s.verifier != self.verifier:
                 raise SystemExit(f"this bridge uses the {self.s.verifier} verifier; pass --verifier {self.s.verifier}")
-            if self.chain == "gsrnet" and not self.tx_known(self.s.genesis_txid):
-                raise SystemExit("the bridge's genesis is not on this chain (gsr-net reset?): move "
-                                 f"{state} away to start a new bridge")
             requeue = sorted((o for o in self.s.ops.values() if o["status"] in ("proving", "waiting")),
                              key=lambda o: o["n"])
             for o in requeue:
                 o["status"], o["batch"] = "queued", None
             self.s.queue = [o["id"] for o in requeue] + self.s.queue
+            self.scan()   # blocks mined while the operator was down; the genesis may be in one of them
+            if self.chain == "gsrnet" and not self.tx_known(self.s.genesis_txid):
+                raise SystemExit("the bridge's genesis is not on this chain (gsr-net reset?): move "
+                                 f"{state} away to start a new bridge")
             print(f"loaded bridge {self.s.bridge.bid.hex()[:16]}… at head #{self.s.bridge.head.seq}", flush=True)
         else:
             self.create()
