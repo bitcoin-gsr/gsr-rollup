@@ -126,6 +126,38 @@ other user. Submissions pause while the operator's queue holds `--max-backlog` o
 operator's settlements (`GET /v1/batches`) and the run's ops, and derives per-transfer proving cost, on-chain
 weight and the throughput limits. Keys, runs and reports are kept in `operator/data/sim/`.
 
+**Scale's guest (2026-11-15, `measurements/gsrnet_load.json`).** The same run: 100 users, ramp from 0.02 to 1
+transfer/s over 20 min, 25 min in all, queue capped at 100. Up to 256 transfers per batch, Metal prover. Bridge
+`714c631c…`.
+
+| Settlement | Deposits | Transfers | Weight | On-chain data | Fee | Segments | Guest cycles | Proved in |
+|---|---|---|---|---|---|---|---|---|
+| #1 `58926449…` | 32 | 0 | 196,382 WU | 1,185 B | 49,097 sat | 1 | 0.22 M | 93 s |
+| #4 `e7a49f73…` | 4 | 31 | 177,972 WU | 367 B | 44,494 sat | 2 | 1.60 M | 239 s |
+| #5 `b4456bdf…` | 0 | 95 | 174,055 WU | 496 B | 43,515 sat | 4 | 3.42 M | 418 s |
+| #6 `c6504ecc…` | 0 | 100 | 172,744 WU | 501 B | 43,187 sat | 4 | 3.56 M | 320 s |
+
+Against main's run:
+
+| | main | scale |
+|---|---|---|
+| Guest cycles per transfer | ~350k | ~31k |
+| Proving per transfer, this Mac | ~68 s (CPU) | ~3–4 s (Metal plus CPU) |
+| Prover throughput | 0.015 transfers/s | 0.25–0.31 transfers/s |
+| Settlement with no transfers | ~310 kWU | ~173 kWU |
+| On-chain data per transfer, 100 users | ~60 B | ~5 B |
+| Fee per transfer, fullest batch | 1,326 sat (#5, 64 ops) | 432 sat (#6, 100 transfers) |
+| Transfers accepted in 25 min | 137 | 444 |
+| Median time to a confirmed settlement | 16 min (9 transfers) | 10 min (244 transfers) |
+
+- **Bitcoin's limit at scale's encoding** is about 342,000 transfers per 4 MWU block (11.2 WU per transfer between
+  two existing accounts): about 570/s on 10-minute blocks. The prover here is more than 2,000 times short of that.
+- **The fixed parts set the pace.** #6's 100 transfers cost 228 s of segments, 28 s of recursion and 62 s of final
+  proof, whose 28-bit grinding runs on the CPU and took 45–156 s across batches. The queue cap of 100 kept batches at
+  about 100 transfers. Larger batches spread the final proof further.
+- **On-chain data stops growing.** With 100 users, a batch's data is about 500 B whether it holds 95 or 100
+  transfers, because each account appears once with its final balance. #6 is lighter than #5.
+
 **Baseline: main's guest (2026-11-15, branch `gsr-net`, `measurements/gsrnet_load_main.json`).** 100 users, ramp
 from 0.02 to 1 transfer/s over 20 min, 25 min in all, queue capped at 100, at most 32 transfers per batch. CPU
 prover (10 threads, M4 Pro).

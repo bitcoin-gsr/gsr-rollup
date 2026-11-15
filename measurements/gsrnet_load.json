@@ -1,0 +1,162 @@
+{
+ "what": "operator/simulate.py on gsr-net, 2026-11-15: the same run as gsrnet_load_main.json (100 users, random transfers ramped 0.02 -> 1/s over 20 min, 25 min, queue capped at 100) on scale's guest, verifier and Metal prover (M4 Pro, 10 CPU threads); batches of up to 32 deposits + 256 transfers",
+ "bridge": "714c631c4527cdd8",
+ "report": {
+  "run": "run-20261115-230755.json",
+  "minutes": 25.0,
+  "submitted_ok": 444,
+  "errors": {},
+  "skipped_no_funds": 0,
+  "paused_s": 530,
+  "op_status": {
+   "confirmed": 244,
+   "proving": 100,
+   "queued": 100
+  },
+  "max_queue": 100,
+  "offered_rate_end": 1.0,
+  "batches": [
+   {
+    "seq": 1,
+    "deposits": 32,
+    "transfers": 0,
+    "weight": 196382,
+    "da_bytes": 1185,
+    "fee": 49097,
+    "segments": 1,
+    "cycles_user": 219466,
+    "proved_in": 93.3
+   },
+   {
+    "seq": 2,
+    "deposits": 32,
+    "transfers": 2,
+    "weight": 197807,
+    "da_bytes": 1236,
+    "fee": 49453,
+    "segments": 1,
+    "cycles_user": 568026,
+    "proved_in": 129.9
+   },
+   {
+    "seq": 3,
+    "deposits": 32,
+    "transfers": 16,
+    "weight": 199182,
+    "da_bytes": 1305,
+    "fee": 49797,
+    "segments": 2,
+    "cycles_user": 1113960,
+    "proved_in": 126.4
+   },
+   {
+    "seq": 4,
+    "deposits": 4,
+    "transfers": 31,
+    "weight": 177972,
+    "da_bytes": 367,
+    "fee": 44494,
+    "segments": 2,
+    "cycles_user": 1600135,
+    "proved_in": 238.9
+   },
+   {
+    "seq": 5,
+    "deposits": 0,
+    "transfers": 95,
+    "weight": 174055,
+    "da_bytes": 496,
+    "fee": 43515,
+    "segments": 4,
+    "cycles_user": 3420491,
+    "proved_in": 418.4
+   },
+   {
+    "seq": 6,
+    "deposits": 0,
+    "transfers": 100,
+    "weight": 172744,
+    "da_bytes": 501,
+    "fee": 43187,
+    "segments": 4,
+    "cycles_user": 3559431,
+    "proved_in": 319.5
+   }
+  ],
+  "latency_s": {
+   "median": 607,
+   "p90": 747,
+   "max": 796,
+   "confirmed_ops": 244
+  },
+  "per_transfer": {
+   "guest_cycles": 31308,
+   "proving_s": 4.0,
+   "onchain_data_bytes_measured": 5.1,
+   "onchain_wu_at_most": 11.18,
+   "fee_share_sat": 1031
+  },
+  "per_batch_fixed": {
+   "guest_cycles": 473717,
+   "settlement_wu": 172884,
+   "proving_s_per_segment": 94.7
+  },
+  "throughput_limits": {
+   "prover_this_machine_tps": 0.252,
+   "l1_consensus_per_block": 342318,
+   "l1_consensus_tps_gsrnet_30s": 11410.6,
+   "l1_consensus_tps_mainnet_600s": 570.5,
+   "note": "L1 counts each transfer as two changed existing accounts (11.2 WU); transfers among accounts already changed in the batch add no on-chain data"
+  }
+ },
+ "proofs": {
+  "1": {
+   "cycles_user": 219466,
+   "segments": 1,
+   "segment_proving_seconds": 27.776080792,
+   "lift_join_seconds": 3.976857083,
+   "identity_sha256_padded_seconds": 60.227084666,
+   "hal": "metal"
+  },
+  "2": {
+   "cycles_user": 568026,
+   "segments": 1,
+   "segment_proving_seconds": 52.561954334,
+   "lift_join_seconds": 3.334076625,
+   "identity_sha256_padded_seconds": 72.707348333,
+   "hal": "metal"
+  },
+  "3": {
+   "cycles_user": 1113960,
+   "segments": 2,
+   "segment_proving_seconds": 69.182586208,
+   "lift_join_seconds": 11.34340925,
+   "identity_sha256_padded_seconds": 44.558973083,
+   "hal": "metal"
+  },
+  "4": {
+   "cycles_user": 1600135,
+   "segments": 2,
+   "segment_proving_seconds": 111.666818333,
+   "lift_join_seconds": 10.91419025,
+   "identity_sha256_padded_seconds": 114.919941375,
+   "hal": "metal"
+  },
+  "5": {
+   "cycles_user": 3420491,
+   "segments": 4,
+   "segment_proving_seconds": 232.189243958,
+   "lift_join_seconds": 29.12024275,
+   "identity_sha256_padded_seconds": 155.688172291,
+   "hal": "metal"
+  },
+  "6": {
+   "cycles_user": 3559431,
+   "segments": 4,
+   "segment_proving_seconds": 227.776645083,
+   "lift_join_seconds": 28.439809083,
+   "identity_sha256_padded_seconds": 61.864676375,
+   "hal": "metal"
+  }
+ }
+}
