@@ -77,8 +77,9 @@ signature over a different message.
 
 Every second the operator scans new blocks: payments to registered deposit addresses become deposit ops,
 coins to the fee wallet are added, and settlements confirm. Once the oldest queued op has waited `--batch-wait`
-seconds (default 20), the queued ops become a batch in program order (at most 32 deposits, then transfers,
-then withdrawals), `bridge-host prove` proves it and S is broadcast. New ops meanwhile go into the next batch,
+seconds (default 20), the queue's front becomes a batch in program order: up to 32 deposits, then up to
+`--max-ops` (default 32) transfers and withdrawals. `bridge-host prove` proves it and S is broadcast. The cap
+bounds the proof: a transfer costs about 306k guest cycles (its BIP 340 signature, mostly), a deposit about 21k. New ops meanwhile go into the next batch,
 which builds on the batch being proven. S waits for the previous settlement to confirm, because two
 unconfirmed ~310 kWU settlements chained through the head exceed the mempool's cluster limit. If proving or
 broadcasting fails, the batch goes back to the front of the queue.
@@ -98,6 +99,21 @@ Bridge `afe8de55…`, genesis `be4bf97c…`, at block 67,143.
 | #2 `fbaaa14a…` | Bob's withdrawal of 100,000 sats to a P2TR address (S's output 1) | 310,283 WU | 77,572 sat | 94.0 s |
 
 Each took about two to three minutes from the op to a confirmed settlement: proving, then the next 30-second block.
+
+## Load test
+
+`operator/simulate.py` plays many users through the same API:
+
+```sh
+python3 operator/simulate.py init --users 100 --deposit 100000 --fund-key FILE   # keys, deposit addresses, one L1 tx paying them all
+python3 operator/simulate.py run --start-rate 0.02 --end-rate 1 --ramp-minutes 20 --minutes 25 --max-backlog 100
+python3 operator/simulate.py report                                               # settlements, proving, latency, limits
+```
+
+`run` walks the users in turn at a rate that ramps up. A user with a balance pays 5–20 % of it to a random
+other user. Submissions pause while the operator's queue holds `--max-backlog` ops. `report` reads the
+operator's settlements (`GET /v1/batches`) and the run's ops, and derives per-transfer proving cost, on-chain
+weight and the throughput limits. Keys, runs and reports are kept in `operator/data/sim/`.
 
 ## Not done yet
 
