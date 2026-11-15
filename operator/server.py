@@ -46,6 +46,7 @@ from gsrlib import COIN, Node, Regtest, compute_xonly_pubkey, fund, p2tr_key_spk
 from test_framework.key import verify_schnorr  # noqa: E402
 
 HOST = ROLLUP / "zkproof/target/release/bridge-host"
+FRI_PARAMS = ROLLUP / "zkproof/fri-params.json"   # branch scale: the final proof's FRI parameters
 D, T_OP, K, DEP_R = 8, 144, 144, 288   # tree depth; operator window, forced-request delay, deposit refund delay (blocks)
 GENESIS_SATS = 10_000                   # the operator's own account at genesis; a head needs a non-dust value
 FEE_LOW = 200_000                       # top up the fee wallet below this
@@ -158,7 +159,8 @@ class Operator:
             img = verifier_leaf.image_id()
             self.zk = SimpleNamespace(vl=verifier_leaf, image_id=img, vscript=verifier_leaf.real_verifier(img))
             vscript = self.zk.vscript
-        covenants.use_side_system(ledger.REQ_LEN, vscript)
+        # program_id: the guest's image ID, as the shared verifier names programs (gsr-bridge scale, D-40)
+        covenants.use_side_system(ledger.REQ_LEN, vscript, self.zk.image_id if self.zk else bytes(32))
 
     def start(self):
         self.data.mkdir(parents=True, exist_ok=True)
@@ -175,14 +177,15 @@ class Operator:
             self.s = pickle.loads(state.read_bytes())
             if self.s.verifier != self.verifier:
                 raise SystemExit(f"this bridge uses the {self.s.verifier} verifier; pass --verifier {self.s.verifier}")
-            if self.chain == "gsrnet" and not self.tx_known(self.s.genesis_txid):
-                raise SystemExit("the bridge's genesis is not on this chain (gsr-net reset?): move "
-                                 f"{state} away to start a new bridge")
             requeue = sorted((o for o in self.s.ops.values() if o["status"] in ("proving", "waiting")),
                              key=lambda o: o["n"])
             for o in requeue:
                 o["status"], o["batch"] = "queued", None
             self.s.queue = [o["id"] for o in requeue] + self.s.queue
+            self.scan()   # blocks mined while the operator was down; the genesis may be in one of them
+            if self.chain == "gsrnet" and not self.tx_known(self.s.genesis_txid):
+                raise SystemExit("the bridge's genesis is not on this chain (gsr-net reset?): move "
+                                 f"{state} away to start a new bridge")
             print(f"loaded bridge {self.s.bridge.bid.hex()[:16]}… at head #{self.s.bridge.head.seq}", flush=True)
         else:
             self.create()
@@ -466,8 +469,8 @@ class Operator:
             d.mkdir(parents=True, exist_ok=True)
             (d / "input.bin").write_bytes(ledger.encode(*job["record"]))
             env = os.environ | {"RAYON_NUM_THREADS": PROVE_THREADS}
-            p = subprocess.run([str(HOST), "prove", str(d / "input.bin"), str(d)], env=env, capture_output=True,
-                               text=True)
+            p = subprocess.run([str(HOST), "prove", str(d / "input.bin"), str(d), str(FRI_PARAMS)], env=env,
+                               capture_output=True, text=True)
             (d / "prove.log").write_text(p.stdout + p.stderr)
             if p.returncode:
                 raise RuntimeError(f"bridge-host prove exited with {p.returncode}")

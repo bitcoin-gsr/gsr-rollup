@@ -5,6 +5,9 @@ An operator for the rollup on [gsr-net](https://github.com/bitcoin-gsr/gsr-net),
 returns the digest of each transfer or withdrawal, the user signs it with BIP 340, and the operator batches
 the signed messages, proves each batch with RISC Zero and broadcasts the settlement.
 
+This is branch `gsr-net-scale`: the operator on scale's guest, verifier and Metal prover. Branch `gsr-net` runs
+the same operator on main's guest (first deployment and load test, kept below as the baseline).
+
 ```sh
 python3 operator/server.py                    # gsr-net, through the local node below; API on http://127.0.0.1:8750/v1
 python3 operator/server.py --chain regtest    # a private regtest node that mines every 10 s (--verifier stand-in: no proving)
@@ -31,8 +34,10 @@ EOF
 ../gsr-net/bin/bitcoind -datadir=$HOME/.bitcoin-gsr-net -daemon
 ```
 
-The prover is `rollup/zkproof/target/release/bridge-host` and the verifier comes from `rollup/zkproof/build`, as for
-`wallet/server.py` (see `rollup/zkproof/README.md`). Proving uses 10 threads (`RAYON_NUM_THREADS`).
+The prover is `rollup/zkproof/target/release/bridge-host` (image `39e4ff42…`), built with the Metal patch, so
+segments, lift and join run on the Apple GPU. The final proof runs on the CPU under `rollup/zkproof/fri-params.json`,
+which the operator passes to `bridge-host prove`. The verifier comes from `rollup/zkproof/build`; see
+`rollup/zkproof/README.md`. CPU work uses 10 threads (`RAYON_NUM_THREADS`).
 
 On its first start the operator makes random keys (bridge operator key, L1 fee wallet, its own L2 account),
 funds the fee wallet from the gsr-net faucet, or waits for coins at the address it prints if the faucet's
@@ -79,9 +84,11 @@ Every second the operator scans new blocks: payments to registered deposit addre
 coins to the fee wallet are added, and settlements confirm. Once the oldest queued op has waited `--batch-wait`
 seconds (default 20), the queue's front becomes a batch in program order: up to 32 deposits, then up to
 `--max-ops` (default 32) transfers and withdrawals. `bridge-host prove` proves it and S is broadcast. The cap
-bounds the proof: a transfer costs about 306k guest cycles (its BIP 340 signature, mostly), a deposit about 21k. New ops meanwhile go into the next batch,
-which builds on the batch being proven. S waits for the previous settlement to confirm, because two
-unconfirmed ~310 kWU settlements chained through the head exceed the mempool's cluster limit. If proving or
+bounds the proof. On scale a transfer costs about 32k guest cycles in a large batch (main: about 306k, mostly its
+BIP 340 signature, which scale checks as one batch), and the final proof is a fixed CPU step per batch. So larger
+batches pay off; the gsr-net runs use `--max-ops 256`. New ops meanwhile go into the next batch, which builds on the
+batch being proven. S waits for the previous settlement to confirm. Two unconfirmed settlements chained through the
+head must fit the mempool's 404 kWU cluster limit, which main's ~310 kWU settlements exceed. If proving or
 broadcasting fails, the batch goes back to the front of the queue.
 
 Two rules keep signatures valid when they are executed. Signatures commit to the sender's index and nonce, and
@@ -91,7 +98,7 @@ proven (`no_account`).
 
 ## Measured on gsr-net (2026-11-15)
 
-Bridge `afe8de55…`, genesis `be4bf97c…`, at block 67,143.
+With main's guest (branch `gsr-net`): bridge `afe8de55…`, genesis `be4bf97c…`, at block 67,143.
 
 | Settlement | Ops | Weight | Fee | Proved in |
 |---|---|---|---|---|
@@ -99,6 +106,10 @@ Bridge `afe8de55…`, genesis `be4bf97c…`, at block 67,143.
 | #2 `fbaaa14a…` | Bob's withdrawal of 100,000 sats to a P2TR address (S's output 1) | 310,283 WU | 77,572 sat | 94.0 s |
 
 Each took about two to three minutes from the op to a confirmed settlement: proving, then the next 30-second block.
+
+With scale's guest on regtest, the same contents (one deposit, one transfer) settle in 172,824 WU for 43,207 sat.
+They proved in 175 s: 28 s on the GPU for the segment, 4 s of recursion and 142 s for the CPU's final proof, whose
+28-bit grinding varies from run to run.
 
 ## Load test
 
@@ -115,8 +126,9 @@ other user. Submissions pause while the operator's queue holds `--max-backlog` o
 operator's settlements (`GET /v1/batches`) and the run's ops, and derives per-transfer proving cost, on-chain
 weight and the throughput limits. Keys, runs and reports are kept in `operator/data/sim/`.
 
-**First run (2026-11-15, `measurements/gsrnet_load.json`).** 100 users, ramp from 0.02 to 1 transfer/s over 20 min,
-25 min in all, queue capped at 100. Main's guest on the CPU prover (10 threads, M4 Pro).
+**Baseline: main's guest (2026-11-15, branch `gsr-net`, `measurements/gsrnet_load_main.json`).** 100 users, ramp
+from 0.02 to 1 transfer/s over 20 min, 25 min in all, queue capped at 100, at most 32 transfers per batch. CPU
+prover (10 threads, M4 Pro).
 
 | Settlement | Deposits | Transfers | Weight | Fee | Segments | Guest cycles | Proved in |
 |---|---|---|---|---|---|---|---|

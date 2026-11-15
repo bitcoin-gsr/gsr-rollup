@@ -37,7 +37,8 @@ client = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(client)
 DUST = 330
 BLOCK_WU = 4_000_000
-LEAF_WU = 48   # one changed account in the settlement's on-chain data: index u32 ‖ pk ‖ balance u64 ‖ nonce u32
+LEAF_WU = 5.59  # one changed existing account in the on-chain data (branch scale: varint diff encoding, compact_rollup.json)
+DEP_WU = 761    # one deposit input in a settlement (measurements/cost_model.json, settle_vs_deposits)
 
 
 def write_keys(users):
@@ -195,10 +196,13 @@ def report(a, api):
         c0, c_tr = fit(tr, cyc) if len(set(tr)) > 1 else (0.0, sum(cyc) / max(1, sum(tr)))
         s_per_cycle = sum(secs) / sum(b["cycles_user"] for b in proven)
         s_tr = c_tr * s_per_cycle
-        fixed = [b["weight"] - b["da_bytes"] - 772 * b["deposits"] for b in batches]
+        fixed = [b["weight"] - b["da_bytes"] - DEP_WU * b["deposits"] for b in batches]
         F = statistics.median(fixed)
-        worst = 2 * LEAF_WU          # a transfer between two accounts no other op of the batch touches
+        worst = 2 * LEAF_WU          # a transfer between two existing accounts no other op of the batch touches
+        only = [b for b in batches if b["transfers"] and not b["deposits"]]
         out["per_transfer"] = {"guest_cycles": round(c_tr), "proving_s": round(s_tr, 1),
+                               "onchain_data_bytes_measured": round(sum(b["da_bytes"] for b in only) /
+                                                                    sum(b["transfers"] for b in only), 1) if only else None,
                                "onchain_wu_at_most": worst, "fee_share_sat":
                                round(statistics.fmean(b["fee"] / max(1, b["transfers"] + b["deposits"])
                                                       for b in batches))}
@@ -210,9 +214,8 @@ def report(a, api):
             "l1_consensus_per_block": round(l1_per_block),
             "l1_consensus_tps_gsrnet_30s": round(l1_per_block / 30, 1),
             "l1_consensus_tps_mainnet_600s": round(l1_per_block / 600, 1),
-            "note": "L1 counts each transfer as two changed accounts (96 WU); transfers among accounts already "
-                    "changed in the batch add no on-chain data, so with 100 users a settlement's data stays under "
-                    f"{100 * LEAF_WU} B however many transfers it holds",
+            "note": f"L1 counts each transfer as two changed existing accounts ({worst:.1f} WU); transfers among "
+                    "accounts already changed in the batch add no on-chain data",
         }
     path = SIM / runs[-1].name.replace("run-", "report-")
     path.write_text(json.dumps(out, indent=1))
