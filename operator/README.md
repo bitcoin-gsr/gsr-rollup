@@ -115,6 +115,25 @@ other user. Submissions pause while the operator's queue holds `--max-backlog` o
 operator's settlements (`GET /v1/batches`) and the run's ops, and derives per-transfer proving cost, on-chain
 weight and the throughput limits. Keys, runs and reports are kept in `operator/data/sim/`.
 
+**First run (2026-11-15, `measurements/gsrnet_load.json`).** 100 users, ramp from 0.02 to 1 transfer/s over 20 min,
+25 min in all, queue capped at 100. Main's guest on the CPU prover (10 threads, M4 Pro).
+
+| Settlement | Deposits | Transfers | Weight | Fee | Segments | Guest cycles | Proved in |
+|---|---|---|---|---|---|---|---|
+| #3 `8f3a6079…` | 32 | 0 | 334,791 WU | 83,699 sat | 1 | 0.76 M | 183 s |
+| #4 `934e0ca4…` | 32 | 9 | 336,736 WU | 84,185 sat | 5 | 4.28 M | 842 s |
+| #5 `1797bf9f…` | 32 | 32 | 339,399 WU | 84,851 sat | 13 | 12.14 M | 2,283 s |
+
+- **Proving decides throughput.** A transfer costs about 350k guest cycles, so about 68 s of proving on this
+  machine: 0.015 transfers/s. #5 spent 1,862 s proving segments (143 s each), 412 s on recursion and 8 s on the
+  final step.
+- **Bitcoin is far from the limit.** The fixed ~310 kWU proof and verifier dominates each settlement. #5 is
+  only ~2.7 kWU heavier than #4 for 23 more transfers, about 116 WU each. At 96 WU per transfer, a 4 MWU block
+  holds about 38,000 transfers: about 64/s on 10-minute blocks, about 1,280/s on gsr-net's 30-second blocks.
+- **The run ran into the prover.** It offered up to 1/s, got 137 transfers accepted with no rejections, and spent
+  1,015 of 1,500 s paused because the queue was full. The 9 transfers in #4 confirmed a median 16 minutes after
+  submission.
+
 ## Not done yet
 
 - Forced requests and `settle_forced`/`settle_any` (exits without the operator) are in the bridge and in
