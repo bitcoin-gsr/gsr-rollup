@@ -1,0 +1,86 @@
+{
+ "what": "operator/simulate.py on gsr-net, 2026-11-15: 100 users (one L1 deposit tx), random transfers ramped 0.02 -> 1/s over 20 min, 25 min, queue capped at 100; main's guest, CPU prover with 10 threads (M4 Pro); batches of up to 32 deposits + 32 transfers",
+ "bridge": "afe8de5573e8f18d",
+ "report": {
+  "run": "run-20261115-210104.json",
+  "minutes": 25.1,
+  "submitted_ok": 137,
+  "errors": {},
+  "skipped_no_funds": 0,
+  "paused_s": 1015,
+  "op_status": {
+   "confirmed": 9,
+   "broadcast": 32,
+   "proving": 32,
+   "queued": 64
+  },
+  "max_queue": 100,
+  "offered_rate_end": 1.0,
+  "batches": [
+   {
+    "seq": 3,
+    "deposits": 32,
+    "transfers": 0,
+    "weight": 334791,
+    "da_bytes": 1540,
+    "fee": 83699,
+    "segments": 1,
+    "cycles_user": 758548,
+    "proved_in": 182.6
+   },
+   {
+    "seq": 4,
+    "deposits": 32,
+    "transfers": 9,
+    "weight": 336736,
+    "da_bytes": 2212,
+    "fee": 84185,
+    "segments": 5,
+    "cycles_user": 4275166,
+    "proved_in": 841.6
+   },
+   {
+    "seq": 5,
+    "deposits": 32,
+    "transfers": 32,
+    "weight": 339399,
+    "da_bytes": 3604,
+    "fee": 84851,
+    "segments": 13,
+    "cycles_user": 12136787,
+    "proved_in": 2283.4
+   }
+  ],
+  "latency_s": {
+   "median": 975,
+   "p90": 1051,
+   "max": 1101,
+   "confirmed_ops": 9
+  },
+  "per_transfer": {
+   "guest_cycles": 352858,
+   "proving_s": 68.0,
+   "onchain_wu_at_most": 96,
+   "fee_share_sat": 1998
+  },
+  "per_batch_fixed": {
+   "guest_cycles": 901103,
+   "settlement_wu": 309820,
+   "proving_s_per_segment": 174.1
+  },
+  "throughput_limits": {
+   "prover_this_machine_tps": 0.015,
+   "l1_consensus_per_block": 38439,
+   "l1_consensus_tps_gsrnet_30s": 1281.3,
+   "l1_consensus_tps_mainnet_600s": 64.1,
+   "note": "L1 counts each transfer as two changed accounts (96 WU); transfers among accounts already changed in the batch add no on-chain data, so with 100 users a settlement's data stays under 4800 B however many transfers it holds"
+  }
+ },
+ "settlement_5_breakdown": {
+  "segment_proving_s": 1862.3,
+  "lift_join_s": 411.6,
+  "final_identity_s": 8.0,
+  "segments": 13,
+  "cycles_user": 12136787
+ }
+}
