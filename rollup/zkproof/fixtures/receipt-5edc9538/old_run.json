@@ -1,6 +1,0 @@
-{
- "image_id": "7f66f2f909aad57b99579a838985c411e7c08bc4ea3b33c974e1d123f1bff075",
- "certificate": "de0ad93a467cb9db2b0dc21af3452bb8faa90762176112e3d9a5cc9ae1afc4cbaf9f4f111a4a70fd43d921bc15db118448a526d2117a15e7ee826383a03b7913",
- "inner_control_root": "5edc9538daecff76cae54c2228303261edeeb93ecb9a5547b250fa2c550a5b01",
- "note": "First proof run (2026-10-20), made with the ZK-patched risc0 checkout (inner root 5edc9538). Used by verifier_leaf.py old-root and regtest_one_batch.py finish to show that V rejects it."
-}

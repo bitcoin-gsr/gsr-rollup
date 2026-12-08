@@ -6,16 +6,15 @@ has two phases around one proving step:
 
   python3 rollup/zkproof/regtest_one_batch.py prepare [DIR]
       fresh private regtest (gsr-net binary, 0xc2 active, -acceptnonstdtxn=0); the settle leaves carry the real
-      verifier for this guest image (verifier_leaf.real_verifier); genesis, two deposits (mined); batch 1 = collect
+      verifier for this guest image (verifier.real_verifier); genesis, two deposits (mined); batch 1 = collect
       both deposits, alice -> carol 50k, bob withdraws 30k; runs ledger and the guest in the executor (journals must
       match); writes DIR/input.bin and DIR/state.pkl; stops the node.
 
   /usr/bin/time -l rollup/zkproof/target/release/bridge-host prove DIR/input.bin DIR/receipt 2> DIR/prove-time.txt
 
   python3 rollup/zkproof/regtest_one_batch.py finish [DIR]
-      restarts the node; checks the receipt (image ID, journal = pi, padded suite, and that the verifier generated
-      from it equals the one in the settle leaves); two altered settlements rejected (the receipt for another
-      transition, a receipt made under the old control root 5edc9538); S1 with the receipt (operator; pays bob;
+      restarts the node; checks the receipt (image ID, journal = pi, the verifier's control ID and roots); a
+      settlement of another transition with this receipt is rejected; S1 with the receipt (operator; pays bob;
       standard policy, mined); users rebuild the tree from chain data (DA). -> measurements/zkproof_regtest.json
 
 Then the operator is gone, and the two settle leaves anyone may use each run with a real proof of their own:
@@ -45,7 +44,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent), str(HERE.parent / "tests")]
-import verifier_leaf  # noqa: E402  (puts risc0-succinct/tools and bridge/ on sys.path)
+import verifier  # noqa: E402  (puts the bridge and the verifier submodule on sys.path)
 import covenants  # noqa: E402
 import live_runs  # noqa: E402
 import ledger  # noqa: E402
@@ -79,7 +78,7 @@ def resume(d, name):
     st = pickle.loads((d / name).read_bytes())
     live_runs.LOG[:] = st["log"]
     assert image_id() == st["image_id"], "the guest was rebuilt since prepare: its image ID changed"
-    st["vscript"] = verifier_leaf.real_verifier(st["image_id"])
+    st["vscript"] = verifier.real_verifier(st["image_id"])
     covenants.use_side_system(ledger.REQ_LEN, st["vscript"])
     i = st["bridge"].inst
     assert covenants.Instance(i.gen, i.operator_pk, i.T_op, i.K).head_root == i.head_root
@@ -90,11 +89,8 @@ def load_proof(rdir, st, pi, time_file):
     """Check a receipt against this batch and the leaves' verifier. Returns its witness items and a record of it."""
     receipt = json.loads((rdir / "receipt.json").read_text())
     seal = (rdir / "seal.bin").read_bytes()
-    assert receipt["claim"]["pre"] == st["image_id"].hex() and receipt["journal"] == pi.hex(), "receipt is not for this batch"
-    # the verifier generated from the real receipt must be the one in the settle leaves since genesis
-    gen, vscript_r, _ = verifier_leaf.verifier(verifier_leaf.BridgeStatement(receipt))
-    assert vscript_r == st["vscript"], "receipt constants differ from the predicted statement"
-    return verifier_leaf.g.build_witness(gen, receipt, seal), {
+    assert receipt["journal"] == pi.hex(), "receipt is not for this batch"
+    return verifier.proof_items(st["image_id"], receipt, seal), {
         "pi": pi.hex(), "receipt_claim": receipt["claim_digest"], "control_root": receipt["control_root"],
         "inner_control_root": receipt["inner_control_root"],
         "stats": json.loads((rdir / "stats.json").read_text()) if (rdir / "stats.json").exists() else None,
@@ -113,7 +109,7 @@ def chain_da(rt, txids):
 def prepare(d):
     d.mkdir(parents=True, exist_ok=True)
     img = image_id()
-    covenants.use_side_system(ledger.REQ_LEN, verifier_leaf.real_verifier(img))
+    covenants.use_side_system(ledger.REQ_LEN, verifier.real_verifier(img))
     rt = node(d)
     rt.start()
     net = live_runs.Network(rt, rt.wallet, rt.mine)
@@ -183,17 +179,10 @@ def finish(d):
     net = live_runs.Network(rt, rt.wallet, rt.mine)
     try:
         du1, du2 = st["du"]
-        # binding: the receipt for another transition (only the beneficiary differs), and a valid receipt made under
-        # the old inner control root 5edc9538 (resolve_zk), are rejected
+        # binding: a settlement of another transition (only the beneficiary differs) with this receipt is rejected
         other = dataclasses.replace(tr1, beneficiary=sha(b"another beneficiary"))
         Sx, Sxs, _ = bridge.settle_tx(other, [du1, du2], [], ws["sponsor"], height=net.height(), proof=items)
         net.send("NEG S1 with the receipt of another transition", Sx, Sxs, expect_ok=False, give_back=ws["sponsor"])
-        if verifier_leaf.OLD.exists():
-            r_old, seal_old, _, _ = verifier_leaf.old_receipt()
-            items_old = verifier_leaf.g.build_witness(verifier_leaf.verifier(verifier_leaf.BridgeStatement(r_old))[0], r_old, seal_old)
-            Sz, Szs, _ = bridge.settle_tx(tr1, [du1, du2], [], ws["sponsor"], height=net.height(), proof=items_old)
-            net.send("NEG S1 with a receipt made under the old control root 5edc9538", Sz, Szs, expect_ok=False,
-                     give_back=ws["sponsor"])
         S1, S1s, adv1 = bridge.settle_tx(tr1, [du1, du2], [], ws["sponsor"], height=net.height(), mode="op", side=t1,
                                          proof=items)
         r = out["S1"] = net.send("S1 settlement with the RISC Zero receipt (operator; 2 deposits, 1 transfer, "
@@ -205,9 +194,6 @@ def finish(d):
         rebuilt = ledger.replay_da(8, [bridge.genesis_da, tr1.da])
         assert rebuilt.root() == t1.root(), "DA replay mismatch"
         out["da_replay_root_matches"] = True
-        chk = OUT.parent / "zkproof_old_root_check.json"
-        if chk.exists():
-            out["old_root_check"] = json.loads(chk.read_text())
         out["transactions"] = live_runs.LOG
         OUT.write_text(json.dumps(out, indent=1, default=str) + "\n")
         (d / "exit.pkl").write_bytes(pickle.dumps({"bridge": bridge, "ws": ws, "keys": st["keys"], "log": live_runs.LOG,

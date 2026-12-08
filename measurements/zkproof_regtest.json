@@ -1,32 +1,32 @@
 {
  "image_id": "2f5b61b0269834a44b0af0962afc65a47f941c96cdc6fb0dab53ccceb9076886",
- "pi": "69d3303f266ad9f5d77d4ef8d5aea9acb541a514024a331643012ea3140b2af9",
- "receipt_claim": "0883fdcd772de680e096cd4262e2357123c40eda44b47e0ab653e8d70f4f7a12",
+ "pi": "922e4b2986f8fcdd6a6481e4fb85c075716f581aac13cfae60a5f849f84655b8",
+ "receipt_claim": "dab91586ae1e8b8dccebfa89bedd686e50db2ffc10d077600e305ba61c42bcc7",
  "control_root": "ad38413aec70f8b75cb9eddffe2185168a942fa0883c4da459a81208b18bffe4",
  "inner_control_root": "a54dc85ac99f851c92d7c96d7318af41dbe7c0194edfcc37eb4d422a998c1f56",
  "stats": {
   "cycles_total": 1048576,
-  "cycles_user": 667591,
-  "identity_sha256_padded_seconds": 8.321604084,
+  "cycles_user": 673491,
+  "identity_sha256_padded_seconds": 7.928400167,
   "image_id": "2f5b61b0269834a44b0af0962afc65a47f941c96cdc6fb0dab53ccceb9076886",
-  "lift_join_seconds": 16.16745575,
+  "lift_join_seconds": 15.82275825,
   "seal_words": 55667,
-  "segment_proving_seconds": 156.76714575,
+  "segment_proving_seconds": 137.739047334,
   "segments": 1
  },
  "proving": {
-  "wall_seconds": 181.31,
-  "user_cpu_seconds": 1115.76,
-  "peak_memory_bytes": 9822445200,
+  "wall_seconds": 161.73,
+  "user_cpu_seconds": 1565.26,
+  "peak_memory_bytes": 10302299888,
   "machine": "Apple M4 Pro, CPU only (RISC0_SKIP_METAL)"
  },
  "S1": {
   "label": "S1 settlement with the RISC Zero receipt (operator; 2 deposits, 1 transfer, 1 withdrawal paying bob 30k; no oracle)",
-  "txid": "9b52f9d329129249c23b5eb6ec4e51c29a66c48b0736096f288df27471cb6f59",
-  "weight": 311739,
-  "vsize": 77935,
-  "varops": 1863008701,
-  "varops_budget": 3113590000,
+  "txid": "07ffbea668216906815aa545c077d3f38a65719ffecfdd5bad873676d39286ad",
+  "weight": 286479,
+  "vsize": 71620,
+  "varops": 1567652447,
+  "varops_budget": 2860990000,
   "consensus_error": null,
   "accepted": true,
   "reject": null,
@@ -35,86 +35,10 @@
   "height": 114
  },
  "da_replay_root_matches": true,
- "old_root_check": {
-  "receipt": "bridge/zkproof/fixtures/receipt-5edc9538",
-  "receipt_inner_control_root": "5edc9538daecff76cae54c2228303261edeeb93ecb9a5547b250fa2c550a5b01",
-  "cases": {
-   "old image, old root 5edc9538 (control)": {
-    "weight": 306999,
-    "gsrnet_vector_runner": {
-     "budget": 3069490000,
-     "varops": 1851205189
-    },
-    "gsr_meter": {
-     "ok": true,
-     "error": "No error",
-     "transaction_weight": 306999,
-     "budget": 3069490000,
-     "varops": 1851205189,
-     "main_pc": 77139,
-     "pc": 3378409,
-     "sha256_calls": 4714,
-     "macro_references": 134896,
-     "unrolled_bytes": 3378410,
-     "peak_entries": 2652,
-     "peak_payload_bytes": 333529,
-     "final_stack_exact_true": true,
-     "immediate_success": false
-    }
-   },
-   "old image, stock root a54dc85a (root alone differs)": {
-    "weight": 306999,
-    "gsrnet_vector_runner": {
-     "budget": 3069490000,
-     "error": "VERIFY"
-    },
-    "gsr_meter": {
-     "ok": false,
-     "error": "Script failed an OP_VERIFY operation",
-     "transaction_weight": 306999,
-     "budget": 3069490000,
-     "varops": 286177912,
-     "main_pc": 17637,
-     "pc": 3371,
-     "sha256_calls": 5,
-     "macro_references": 134896,
-     "unrolled_bytes": 3378410,
-     "peak_entries": 900,
-     "peak_payload_bytes": 306102,
-     "final_stack_exact_true": false,
-     "immediate_success": false
-    }
-   },
-   "new image, stock root (current leaf)": {
-    "weight": 306999,
-    "gsrnet_vector_runner": {
-     "budget": 3069490000,
-     "error": "VERIFY"
-    },
-    "gsr_meter": {
-     "ok": false,
-     "error": "Script failed an OP_VERIFY operation",
-     "transaction_weight": 306999,
-     "budget": 3069490000,
-     "varops": 286177912,
-     "main_pc": 17637,
-     "pc": 3371,
-     "sha256_calls": 5,
-     "macro_references": 134896,
-     "unrolled_bytes": 3378410,
-     "peak_entries": 900,
-     "peak_payload_bytes": 306102,
-     "final_stack_exact_true": false,
-     "immediate_success": false
-    }
-   }
-  },
-  "ok": true
- },
  "transactions": [
   {
    "label": "genesis (settle leaves with the real verifier)",
-   "txid": "52b19024375fe3663a202701dedd6ec3f679959bed83ac9af6a53ef3fac53285",
+   "txid": "dc4f5e4f0b06061c84f97a72f36fdc7d8cd3b4d831858674250df116e244854b",
    "weight": 872,
    "vsize": 218,
    "varops": 0,
@@ -127,7 +51,7 @@
   },
   {
    "label": "deposit alice 200k",
-   "txid": "d529937c8e1f6fd2bc3b2fed5b98b947b13ba06bf8b8659be166059087892d3e",
+   "txid": "07031f6b7f4e02a0f35bfc7f98d4b4f75133ef99db2c13bd3495cdc9f3f95062",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -139,7 +63,7 @@
   },
   {
    "label": "deposit bob 150k",
-   "txid": "937a31656cd8e6ab99b95a150d0050b21f303e47faf01c516d99c1656596c2ff",
+   "txid": "8de84198f4599b31064027a73aa780d2ad0fb28645267198a7a87ae88ae39652",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -152,35 +76,23 @@
   },
   {
    "label": "NEG S1 with the receipt of another transition",
-   "txid": "78d2fa8d7b66bf819926f50f811bf598361f006ebec45696b104dbdaf1784bfd",
-   "weight": 311739,
-   "vsize": 77935,
+   "txid": "b0080a43176edb3f558a32152126e4e302266a0d0461124afaeab1d3fe4d5c3a",
+   "weight": 286479,
+   "vsize": 71620,
    "varops": null,
-   "varops_budget": 3113590000,
-   "consensus_error": "VERIFY",
+   "varops_budget": 2860990000,
+   "consensus_error": "NUMEQUALVERIFY",
    "accepted": false,
-   "reject": "mempool-script-verify-flag-failed (Script failed an OP_VERIFY operation)",
-   "network": "regtest"
-  },
-  {
-   "label": "NEG S1 with a receipt made under the old control root 5edc9538",
-   "txid": "4f0c9e2df2b23478d459ff52ca25706cc600dbe8384a652e05520b7ffddd47cb",
-   "weight": 311739,
-   "vsize": 77935,
-   "varops": null,
-   "varops_budget": 3113590000,
-   "consensus_error": "VERIFY",
-   "accepted": false,
-   "reject": "mempool-script-verify-flag-failed (Script failed an OP_VERIFY operation)",
+   "reject": "mempool-script-verify-flag-failed (Script failed an OP_NUMEQUALVERIFY operation)",
    "network": "regtest"
   },
   {
    "label": "S1 settlement with the RISC Zero receipt (operator; 2 deposits, 1 transfer, 1 withdrawal paying bob 30k; no oracle)",
-   "txid": "9b52f9d329129249c23b5eb6ec4e51c29a66c48b0736096f288df27471cb6f59",
-   "weight": 311739,
-   "vsize": 77935,
-   "varops": 1863008701,
-   "varops_budget": 3113590000,
+   "txid": "07ffbea668216906815aa545c077d3f38a65719ffecfdd5bad873676d39286ad",
+   "weight": 286479,
+   "vsize": 71620,
+   "varops": 1567652447,
+   "varops_budget": 2860990000,
    "consensus_error": null,
    "accepted": true,
    "reject": null,

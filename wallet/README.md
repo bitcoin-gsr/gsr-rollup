@@ -37,12 +37,11 @@ wallets stay, off-chain balances start over, and the old bridge's head stays on 
 - **Stand-in** (default): the settle leaf checks an oracle signature over PI (`Bridge.proof_items`, `ledger.prove`).
   Settlement is instant.
 - **RISC Zero**: the leaves embed the compressed verifier of the current guest image
-  (`verifier_leaf.real_verifier`, cached in `rollup/zkproof/build/`: a few seconds with the cache, several minutes of
-  full CPU without it). **Settle** proves the batch with `bridge-host prove` in a background thread, CPU only, and
-  puts the receipt's witness items into S (`verifier_leaf.verifier`, `g.build_witness`, as
-  `zkproof/regtest_one_batch.py`). Measured in this UI: 25 s for one deposit, 54 s for one transfer. The
+  (`verifier.real_verifier`, from the gsr-stark-verifier-poc submodule; a few seconds). **Settle** proves the batch
+  with `bridge-host prove` in a background thread, CPU only, and puts the receipt's witness items into S
+  (`verifier.proof_items`, as `zkproof/regtest_one_batch.py`). Measured in this UI: 25 s for one deposit, 54 s for one transfer. The
   Operator card shows a timer, and Alice and Bob keep transacting meanwhile into the next batch, which builds on the
-  batch being proven. A real S weighs about 310 kWU (310,620 WU for one deposit) and pays about 78k sats of fee at
+  batch being proven. A real S weighs about 285 kWU (284,715 WU empty plus 772 WU per deposit) and pays about 71k sats of fee at
   1 sat/vB. Two unconfirmed real settlements of one bridge exceed the mempool cluster limit (404 kWU), so a proven
   batch waits until the previous settlement has confirmed: mine a block when the card asks. If proving fails, the
   batch goes back in front of the queue and the error is shown. Inputs, receipts and prover logs are kept in
@@ -61,6 +60,6 @@ wallets stay, off-chain balances start over, and the old bridge's head stays on 
   balance is refused at once;
 - settlement is `settle_tx(mode="op")`, checked with `testmempoolaccept`, then broadcast; then `Bridge.advance`. The
   prover input is `ledger.encode(bid, tree, old_value, seq, batch)`, as in `zkproof/regtest_one_batch.py`;
-- the RISC Zero path imports `rollup/zkproof/verifier_leaf.py` on first use (not `regtest_one_batch` or `live_runs`).
+- the RISC Zero path imports `rollup/zkproof/verifier.py` on first use (not `regtest_one_batch` or `live_runs`).
 
 Not exposed: forced withdrawal requests, deposit refunds, `settle_any` and `settle_forced` (see `rollup/tests/live_runs.py`).

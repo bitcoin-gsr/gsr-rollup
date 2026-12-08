@@ -13,7 +13,7 @@ S spends the head, with the proof in the head input's witness, and the waiting d
 
 The verifier is part of the head's settle leaves (covenants.Instance), so it is fixed per bridge:
   - stand-in: the leaf checks an oracle signature over PI (transactions.prove); settlement is instant;
-  - RISC Zero: the leaves embed the compressed verifier of the current guest image (verifier_leaf.real_verifier).
+  - RISC Zero: the leaves embed the compressed verifier of the current guest image (verifier.real_verifier).
     Settling proves the batch with bridge-host in a background thread (half a minute to a few minutes of full CPU)
     and puts the receipt's witness items into S, as zkproof/regtest_one_batch.py does. Users keep transacting
     meanwhile; their actions go into the next batch, which builds on the batch being proven.
@@ -66,14 +66,14 @@ _zk = None
 
 
 def zk():
-    """rollup/zkproof's verifier_leaf, imported on first use (it puts risc0-succinct/tools on sys.path), and the
-    compressed verifier of the current guest image (gsr anchor/compress, cached in rollup/zkproof/build)."""
+    """rollup/zkproof's verifier, imported on first use (it puts the verifier submodule on sys.path), and the
+    compressed verifier of the current guest image."""
     global _zk
     if _zk is None:
         sys.path.insert(0, str(ROLLUP / "zkproof"))
-        import verifier_leaf
-        img = verifier_leaf.image_id()
-        _zk = SimpleNamespace(vl=verifier_leaf, image_id=img, vscript=verifier_leaf.real_verifier(img))
+        import verifier
+        img = verifier.image_id()
+        _zk = SimpleNamespace(v=verifier, image_id=img, vscript=verifier.real_verifier(img))
     return _zk
 
 
@@ -350,10 +350,7 @@ class Playground:
             seal = (d / "seal.bin").read_bytes()
             if receipt["journal"] != transactions.pi_of(bid, job["tr"].th()).hex():
                 raise RuntimeError("the receipt's journal is not this batch's pi")
-            gen, vscript, _ = z.vl.verifier(z.vl.BridgeStatement(receipt))
-            if vscript != z.vscript:
-                raise RuntimeError("the receipt's constants differ from the verifier in the settle leaves")
-            job["items"] = z.vl.g.build_witness(gen, receipt, seal)
+            job["items"] = z.v.proof_items(z.image_id, receipt, seal)
             job["proved_in"] = time.time() - job["started"]
         except Exception as e:  # noqa: BLE001
             with self.lock:
@@ -366,7 +363,7 @@ class Playground:
                 self.try_finish()
 
     def try_finish(self):
-        """Broadcast a proven batch. A real settlement weighs ~308k WU, and two unconfirmed ones (chained through
+        """Broadcast a proven batch. A real settlement weighs ~285k WU, and two unconfirmed ones (chained through
         the head) exceed the mempool's 101 kvB cluster limit, so the previous one must confirm first."""
         job = self.proving
         if not job or job["status"] not in ("ready", "waiting"):
@@ -588,7 +585,7 @@ class Handler(BaseHTTPRequestHandler):
                 if body["amount"] <= 0:
                     raise UserError("amount must be positive")
             if name == "new_bridge" and body.get("real"):
-                zk()  # builds the verifier (gsr anchor/compress, minutes on a cache miss) without holding the lock
+                zk()  # builds the verifier (a few seconds) without holding the lock
             with PG.lock:
                 ACTIONS[name](body)
             self.reply(200, {"ok": True})
