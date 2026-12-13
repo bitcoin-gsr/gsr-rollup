@@ -5,16 +5,16 @@
  "proof_items": 762,
  "proof_item_bytes": 227725,
  "standin_settle": {
-  "leaf_bytes": 1741,
-  "weight": 3370,
+  "leaf_bytes": 1793,
+  "weight": 3487,
   "gsrnet_vector_runner": {
-   "budget": 30900000,
-   "varops": 6693085
+   "budget": 32070000,
+   "varops": 6631778
   }
  },
  "real_settle": {
-  "leaf_bytes": 53742,
-  "weight": 284715
+  "leaf_bytes": 53790,
+  "weight": 284828
  },
- "verifier_adds_weight": 281345
+ "verifier_adds_weight": 281341
 }

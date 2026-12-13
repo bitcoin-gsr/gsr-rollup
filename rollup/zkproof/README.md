@@ -8,7 +8,8 @@ This folder holds the side system's state-transition program in Rust (`core/`), 
 - **From gsr-tooling** (`projects/gsr-tooling` @ 3270914, the commit the verifier pins): the `gsr` CLI the verifier compresses its script with.
 - **RISC Zero:** v3.0.6 with gsr-stark-verifier's `risc0-v3.0.6.patch`, checked out at `projects/risc0-stock`. The guest uses RISC Zero's sha2, k256 and crypto-bigint forks.
 
-**Status (2026-12-09)**
+**Status (2026-12-13)**
+- Since gsr-bridge D-41 the bridge's outputs carry their state as a node of the script tree, with nothing in the internal key. The guest and its receipts are unchanged (same image ID); the leaves, and so every `bridge_id` and `pi`, changed. `regtest_one_batch.py` was rerun: all three settle leaves on real receipts (below).
 - Since gsr-bridge D-40 the verifier is gsr-stark-verifier-poc's. The guest and its receipts are unchanged (same image ID); the settle leaves, and so every `bridge_id` and `pi`, changed. `regtest_one_batch.py` was rerun: all three settle leaves on real receipts (below).
 - Q1 is closed on regtest, with the verifier in a separate transaction V at the time. Since D-3 the verifier runs inside the settlement; it passes consensus there on a real seal (below).
 - Since gsr-bridge D-34 (proof-only exits), D-38 (instance constants in the leaves) and D-39 (the review 3 fixes) the guest is unchanged (same image ID), but the leaves, and so every `bridge_id` and `pi`, changed; `regtest_one_batch.py` was rerun with a real receipt, now verified inside the settlement (below). Exits without the operator are settlements with a proof of their own: `settle_forced` and `settle_any` have both run with real receipts (below), and `rollup/tests/live_runs.py` covers their cases with the stand-in.
@@ -16,22 +17,22 @@ This folder holds the side system's state-transition program in Rust (`core/`), 
 - Every regtest run proves its batches for real.
 - The guest's image ID does not depend on where the folders sit (see "Reproducible image ID").
 
-## Results (measured 2026-12-09, Apple M4 Pro, CPU only)
+## Results (measured 2026-12-13, Apple M4 Pro, CPU only)
 
 **The settlement with the real verifier** (`verifier.py` → `measurements/zkproof_v.json`)
 
 | | Result |
 |---|---|
-| Settlement of an empty batch | **284,715 WU**; settle leaf 53,742 B, of which the verifier is 51,881 B (weights only; the runs below execute the leaf) |
-| The same with the stand-in | 3,370 WU, so the verifier adds 281,345 WU |
+| Settlement of an empty batch | **284,828 WU**; settle leaf 53,790 B, of which the verifier is 51,881 B (weights only; the runs below execute the leaf) |
+| The same with the stand-in | 3,487 WU, so the verifier adds 281,341 WU |
 
 **One batch with a real receipt, verifier in the settlement** (`regtest_one_batch.py` → `measurements/zkproof_regtest.json`)
 
 | | Result |
 |---|---|
-| Proof | 673,491 cycles, 1 segment, **161.7 s** wall (104 s in an earlier run; wall time depends on what else the machine runs): segment 137.7 s, lift/join 15.8 s, `identity_sha256_padded` 7.9 s. Peak memory 10.3 GB. Verified natively. |
-| Receipt | Claim `dab91586…bcc7`. Its control ID, control root and inner control root `a54dc85a…1f56` are the verifier's, and the verifier's Python reference accepts the seal; both are checked before the settlement is built. |
-| S1 (operator; 2 deposits, 1 transfer, 1 withdrawal paying bob 30k) | **286,479 WU**. 1,567,652,447 of 2,860,990,000 varops (54.8%). Mined at height 114 under standard policy. |
+| Proof | 676,240 cycles, 1 segment, **163.6 s** wall (104 s in an earlier run; wall time depends on what else the machine runs): segment 139.5 s, lift/join 15.8 s, `identity_sha256_padded` 8.0 s. Peak memory 10.3 GB. Verified natively. |
+| Receipt | Claim `062b7886…1ec2`. Its control ID, control root and inner control root `a54dc85a…1f56` are the verifier's, and the verifier's Python reference accepts the seal; both are checked before the settlement is built. |
+| S1 (operator; 2 deposits, 1 transfer, 1 withdrawal paying bob 30k) | **286,784 WU**. 1,564,755,251 of 2,864,040,000 varops (54.6%). Mined at height 114 under standard policy. |
 | Altered S1 | **Rejected**, by mempool and consensus (`OP_NUMEQUALVERIFY`, the verifier's check of the claim): the settlement of another transition (only the beneficiary differs) with this receipt. |
 | DA | The tree rebuilt from the genesis OP_RETURN and S1's DA blob has S1's root. |
 
@@ -42,8 +43,8 @@ This folder holds the side system's state-transition program in Rust (`core/`), 
 |---|---|---|
 | Settler | A watcher with no operator key, K blocks after the request | The same watcher, `T_op` blocks after S2 |
 | Pays | Carol's whole balance, 50,000 sats, to Carol's L1 address | Alice's whole balance, 150,000 sats, to Alice's L1 address |
-| Proof | 403,055 cycles, 1 segment, **90.4 s** wall, peak memory 5.3 GB | 422,637 cycles, 1 segment, **91.7 s** wall, peak memory 5.3 GB |
-| Settlement | **286,005 WU**. 1,565,393,621 of 2,856,750,000 varops (54.8%). Mined at height 119 under standard policy | **286,020 WU**. 1,565,475,045 of 2,856,900,000 varops (54.8%). Mined at height 122 under standard policy |
+| Proof | 403,447 cycles, 1 segment, **91.4 s** wall, peak memory 5.3 GB | 423,228 cycles, 1 segment, **91.4 s** wall, peak memory 5.3 GB |
+| Settlement | **286,214 WU**. 1,563,543,802 of 2,858,840,000 varops (54.7%). Mined at height 119 under standard policy | **286,231 WU**. 1,563,448,058 of 2,859,010,000 varops (54.7%). Mined at height 122 under standard policy |
 | Too early | Refused, non-BIP68-final: the request is younger than K | Refused, non-BIP68-final: the head is younger than `T_op` |
 
 The watcher rebuilds the tree from what the node serves: genesis's OP_RETURN and the DA item in each settlement's witness. After S3 the same replay gives S3's root.
