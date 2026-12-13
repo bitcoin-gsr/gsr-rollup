@@ -97,12 +97,15 @@ def load_proof(rdir, st, pi, time_file):
         "proving": prove_time(time_file)}
 
 
+DA_ITEM = covenants.SETTLE_ITEMS.index("da") - len(covenants.SETTLE_ITEMS) - 2   # from the end: the leaf and the control block follow the items
+
+
 def chain_da(rt, txids):
-    """The DA blobs as anyone reads them from a node: genesis's OP_RETURN, then each settlement's DA item, 17th from
-    the end of the head input's witness (Bridge.settle_tx)."""
+    """The DA blobs as anyone reads them from a node: genesis's OP_RETURN, then each settlement's DA item in the
+    head input's witness (Bridge.settle_tx)."""
     g, *settlements = (rt.cli("getrawtransaction", t, "1") for t in txids)
     ret = bytes.fromhex(g["vout"][1]["scriptPubKey"]["hex"])
-    return [ret[3:] if ret[1] == 0x4c else ret[4:]] + [bytes.fromhex(s["vin"][0]["txinwitness"][-17]) for s in settlements]
+    return [ret[3:] if ret[1] == 0x4c else ret[4:]] + [bytes.fromhex(s["vin"][0]["txinwitness"][DA_ITEM]) for s in settlements]
 
 
 # ---------------------------------------------------------------------------------------------
