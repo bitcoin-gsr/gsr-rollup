@@ -23,16 +23,16 @@ This folder holds the side system's state-transition program in Rust (`core/`), 
 
 | | Result |
 |---|---|
-| Settlement of an empty batch | **284,828 WU**; settle leaf 53,790 B, of which the verifier is 51,881 B (weights only; the runs below execute the leaf) |
-| The same with the stand-in | 3,487 WU, so the verifier adds 281,341 WU |
+| Settlement of an empty batch | **284,843 WU**; settle leaf 53,805 B, of which the verifier is 51,881 B (weights only; the runs below execute the leaf) |
+| The same with the stand-in | 3,502 WU, so the verifier adds 281,341 WU |
 
 **One batch with a real receipt, verifier in the settlement** (`regtest_one_batch.py` → `measurements/zkproof_regtest.json`)
 
 | | Result |
 |---|---|
-| Proof | 676,240 cycles, 1 segment, **163.6 s** wall (104 s in an earlier run; wall time depends on what else the machine runs): segment 139.5 s, lift/join 15.8 s, `identity_sha256_padded` 8.0 s. Peak memory 10.3 GB. Verified natively. |
-| Receipt | Claim `062b7886…1ec2`. Its control ID, control root and inner control root `a54dc85a…1f56` are the verifier's, and the verifier's Python reference accepts the seal; both are checked before the settlement is built. |
-| S1 (operator; 2 deposits, 1 transfer, 1 withdrawal paying bob 30k) | **286,784 WU**. 1,564,755,251 of 2,864,040,000 varops (54.6%). Mined at height 114 under standard policy. |
+| Proof | 668,521 cycles, 1 segment, **225.4 s** wall (104 s in an earlier run; wall time depends on what else the machine runs): segment 177.2 s, lift/join 32.0 s, `identity_sha256_padded` 15.9 s. Peak memory 10.3 GB. Verified natively. |
+| Receipt | Claim `c47e185a…0c61`. Its control ID, control root and inner control root `a54dc85a…1f56` are the verifier's, and the verifier's Python reference accepts the seal; both are checked before the settlement is built. |
+| S1 (operator; 2 deposits, 1 transfer, 1 withdrawal paying bob 30k) | **286,799 WU**. 1,564,783,441 of 2,864,190,000 varops (54.6%). Mined at height 114 under standard policy. |
 | Altered S1 | **Rejected**, by mempool and consensus (`OP_NUMEQUALVERIFY`, the verifier's check of the claim): the settlement of another transition (only the beneficiary differs) with this receipt. |
 | DA | The tree rebuilt from the genesis OP_RETURN and S1's DA blob has S1's root. |
 
@@ -43,8 +43,8 @@ This folder holds the side system's state-transition program in Rust (`core/`), 
 |---|---|---|
 | Settler | A watcher with no operator key, K blocks after the request | The same watcher, `T_op` blocks after S2 |
 | Pays | Carol's whole balance, 50,000 sats, to Carol's L1 address | Alice's whole balance, 150,000 sats, to Alice's L1 address |
-| Proof | 403,447 cycles, 1 segment, **91.4 s** wall, peak memory 5.3 GB | 423,228 cycles, 1 segment, **91.4 s** wall, peak memory 5.3 GB |
-| Settlement | **286,214 WU**. 1,563,543,802 of 2,858,840,000 varops (54.7%). Mined at height 119 under standard policy | **286,231 WU**. 1,563,448,058 of 2,859,010,000 varops (54.7%). Mined at height 122 under standard policy |
+| Proof | 408,489 cycles, 1 segment, **134.1 s** wall, peak memory 5.3 GB | 427,893 cycles, 1 segment, **179.4 s** wall, peak memory 5.0 GB |
+| Settlement | **286,293 WU**. 1,563,508,936 of 2,859,630,000 varops (54.7%). Mined at height 119 under standard policy | **286,310 WU**. 1,563,475,832 of 2,859,800,000 varops (54.7%). Mined at height 122 under standard policy |
 | Too early | Refused, non-BIP68-final: the request is younger than K | Refused, non-BIP68-final: the head is younger than `T_op` |
 
 The watcher rebuilds the tree from what the node serves: genesis's OP_RETURN and the DA item in each settlement's witness. After S3 the same replay gives S3's root.
@@ -58,8 +58,8 @@ dc961c7; with the verifier in a separate transaction V and the freezes (before D
 | | Result |
 |---|---|
 | Differential test (`difftest.py`, native run vs guest executor) | **28/28 pass**:<br>• 13 valid batches: the guest's journal equals the native pi;<br>• 10 invalid batches: both reject;<br>• 5 inputs only a dishonest prover could give: the guest rejects all of them. |
-| Guest cycles | 672,293 for the lifecycle batch S1; 7.5 M (8 segments) for 12 deposits, 5 transfers, 17 withdrawals and 5 requests; 20.6 M (21 segments) for 70 withdrawals. About 0.32 M per BIP 340 verification. |
-| Image ID | `2f5b61b0269834a44b0af0962afc65a47f941c96cdc6fb0dab53ccceb9076886` (since 2026-10-30, D-3: one batch per proof, journal = pi). Earlier IDs: `812d9580…0401`, `54b76fb4…a84a` (D-33), `1c456dc1…924b` |
+| Guest cycles | 671,699 for the lifecycle batch S1; 7.5 M (8 segments) for 12 deposits, 5 transfers, 17 withdrawals and 5 requests; 20.6 M (21 segments) for 70 withdrawals. About 0.32 M per BIP 340 verification. |
+| Image ID | `b72ba74302d7987ad0d6930dcc14f1fe28aa7d158a225bf4690f18c49c669634` (since 2026-12-13, gsr-bridge D-43: the request record holds `refund_h`). Earlier IDs: `2f5b61b0…6886` (D-3: one batch per proof, journal = pi), `812d9580…0401`, `54b76fb4…a84a` (D-33), `1c456dc1…924b` |
 
 ## How the proof is bound to the settlement
 
@@ -135,7 +135,7 @@ The regtest node is private (gsr-net binary, `-acceptnonstdtxn=0`), ports 28843/
 Every difference makes the guest stricter, and only for inputs that `ledger.py` never builds, because it owns its tree:
 - Leaf indices must be strictly ascending and below 2^D.
 - Account keys must be distinct.
-- Deposit and request records must be exactly 100 and 175 B. The settlement leaf enforces the same sizes.
+- Deposit and request records must be exactly 100 and 207 B. The settlement leaf enforces the same sizes.
 - The input may not have trailing bytes.
 
 Python exceptions (KeyError, overflow) are rejections in the guest. BIP 340 is written out on k256 arithmetic, because k256's `schnorr::Signature` also rejects r = 0 and s = 0, which BIP 340 allows.

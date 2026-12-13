@@ -15,7 +15,7 @@ import covenants
 from covenants import u32, u64
 from gsrlib import sha, sign_schnorr
 
-REQ_LEN = 175              # bid ‖ pk ‖ amount u64 ‖ nonce u32 ‖ dest_len u8 ‖ dest(34) ‖ l2sig(64)
+REQ_LEN = 207              # bid ‖ refund_h ‖ pk ‖ amount u64 ‖ nonce u32 ‖ dest_len u8 ‖ dest(34) ‖ l2sig(64)
 covenants.use_side_system(REQ_LEN)
 from transactions import DUST, Transition, parse_payouts  # noqa: E402
 
@@ -104,8 +104,9 @@ def withdraw_msg(bid, frm, amount, dest, nonce):
     return sha(b"gsr-bridge/v1/withdraw" + bid + u32(frm) + u64(amount) + bytes([len(dest)]) + dest + u32(nonce))
 
 
-def make_request(bid, sk, pk, amount, nonce, dest):
-    body = bid + pk + u64(amount) + u32(nonce) + bytes([len(dest)]) + dest.ljust(34, b"\x00")
+def make_request(bid, sk, pk, amount, nonce, dest, refund_spk=None):
+    """refund_spk: where the bond goes back if nobody settles the request (default: dest, where the withdrawal pays)."""
+    body = bid + sha(refund_spk or dest) + pk + u64(amount) + u32(nonce) + bytes([len(dest)]) + dest.ljust(34, b"\x00")
     sig = sign_schnorr(sk, sha(b"gsr-bridge/v1/request" + body), aux=bytes(32))
     req = body + sig
     assert len(req) == REQ_LEN, len(req)

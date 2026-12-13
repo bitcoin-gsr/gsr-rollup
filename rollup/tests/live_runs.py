@@ -124,7 +124,7 @@ def lifecycle(net, D=8, prefix="A"):
     ws["sponsor"].coins.append(transactions.utxo_of(S1, len(S1.vout) - 1))
 
     # malformed deposit can't be collected; refund after R
-    rf, rfs = bridge.refund_tx(du3, dep3, ws["carol"], R=6)
+    rf, rfs = bridge.refund_tx(du3, dep3, bytes(ws["carol"].spk), ws["carol"], R=6)
     net.send(f"{prefix} refund of malformed deposit too early (CSV)", rf, rfs, expect_ok=False)
     return ws, bridge, (A, Bk, C, OPB), (head_before, tr1, t1, du1, du2), (rf, rfs)
 
@@ -265,12 +265,12 @@ def scenario_regtest():
         bridge.advance(FQ, *advq)
         # review M-1: a request nobody settles is refunded to the requester after 2K blocks
         hrd = net.node.wait_conf(rqdtx.txid_hex)
-        RFe, RFes = bridge.req_refund_tx(rqd, reqd, l2("mallory")[0], bytes(ws["mallory"].spk))
+        RFe, RFes = bridge.req_refund_tx(rqd, reqd, bytes(ws["mallory"].spk), ws["watcher"])
         if net.height() + 1 < hrd + 2 * bridge.K:
             net.send(f"B request refund {net.height() + 1 - hrd} blocks after posting (< 2K = 8; BIP 68)", RFe, RFes,
                      expect_ok=False)
         rt.mine(max(0, hrd + 2 * bridge.K - 1 - net.height()))
-        net.send("B unsettled request's bond refunded to the requester after 2K (M-1)", RFe, RFes)
+        net.send("B unsettled request's bond sent back to the requester by a watcher after 2K (M-1)", RFe, RFes)
 
         print("== Bridge R: reorg of a settlement")
         lifecycle(net, D=8, prefix="R")

@@ -17,7 +17,7 @@ use sha2::{Digest, Sha256};
 
 pub const DUST: u64 = 330;
 pub const DEP_LEN: usize = 100;
-pub const REQ_LEN: usize = 175;
+pub const REQ_LEN: usize = 207;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BatchRejected(pub &'static str);
@@ -331,17 +331,18 @@ pub fn run_program(b: &BridgeBatch) -> R<Transition> {
     for q in &b.requests {
         let r = &q.req;
         ensure(r.len() == REQ_LEN, "request length")?;
-        let pk: [u8; 32] = r[32..64].try_into().unwrap();
-        let amount = u64::from_le_bytes(r[64..72].try_into().unwrap());
-        let nonce = u32::from_le_bytes(r[72..76].try_into().unwrap());
-        let dl = r[76] as usize;
-        let dest = &r[77..77 + dl.min(98)]; // Python slices req[77:77+dl]; dl > 34 is refused below anyway
-        let sig: [u8; 64] = r[111..175].try_into().unwrap();
+        // r[32..64] is the bridge's refund_h: where the bond goes back if nobody settles the request
+        let pk: [u8; 32] = r[64..96].try_into().unwrap();
+        let amount = u64::from_le_bytes(r[96..104].try_into().unwrap());
+        let nonce = u32::from_le_bytes(r[104..108].try_into().unwrap());
+        let dl = r[108] as usize;
+        let dest = &r[109..109 + dl.min(98)]; // dl > 34 is refused below anyway
+        let sig: [u8; 64] = r[143..207].try_into().unwrap();
         let mut ok = &r[0..32] == bid
             && dl <= 34
             && standard_dest(dest)
             && amount >= DUST
-            && verify_schnorr(&pk, &sig, &sha(&[b"gsr-bridge/v1/request", &r[..111]]));
+            && verify_schnorr(&pk, &sig, &sha(&[b"gsr-bridge/v1/request", &r[..143]]));
         let mut target = None;
         match t.by_pk.get(&pk).copied().filter(|i| t.leaves.contains_key(i)) {
             Some(i) if ok => {

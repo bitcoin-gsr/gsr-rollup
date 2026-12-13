@@ -1,5 +1,5 @@
 {
- "image_id": "2f5b61b0269834a44b0af0962afc65a47f941c96cdc6fb0dab53ccceb9076886",
+ "image_id": "b72ba74302d7987ad0d6930dcc14f1fe28aa7d158a225bf4690f18c49c669634",
  "all_ok": true,
  "cases": [
   {
@@ -10,32 +10,32 @@
    "guest": true,
    "journal_equal": true,
    "honoured": [],
-   "cycles_user": 678221,
+   "cycles_user": 671699,
    "cycles_total": 1048576,
    "segments": 1,
-   "execute_seconds": 0.106503792,
+   "execute_seconds": 0.058768333,
    "ok": true
   },
   {
    "case": "test_rollup run_program #2",
    "input": "case01.bin",
-   "input_bytes": 512,
+   "input_bytes": 544,
    "native": true,
    "guest": true,
    "journal_equal": true,
    "honoured": [
     true
    ],
-   "cycles_user": 408975,
+   "cycles_user": 405877,
    "cycles_total": 524288,
    "segments": 1,
-   "execute_seconds": 0.07330725,
+   "execute_seconds": 0.048516084,
    "ok": true
   },
   {
    "case": "test_rollup run_program #3",
    "input": "case02.bin",
-   "input_bytes": 783,
+   "input_bytes": 847,
    "native": true,
    "guest": true,
    "journal_equal": true,
@@ -43,10 +43,10 @@
     true,
     false
    ],
-   "cycles_user": 692207,
+   "cycles_user": 689931,
    "cycles_total": 1048576,
    "segments": 1,
-   "execute_seconds": 0.093877959,
+   "execute_seconds": 0.05738025,
    "ok": true
   },
   {
@@ -77,42 +77,42 @@
    "guest": true,
    "journal_equal": true,
    "honoured": [],
-   "cycles_user": 382924,
+   "cycles_user": 388461,
    "cycles_total": 524288,
    "segments": 1,
-   "execute_seconds": 0.071403375,
+   "execute_seconds": 0.0481175,
    "ok": true
   },
   {
    "case": "test_rollup run_program #7",
    "input": "case06.bin",
-   "input_bytes": 512,
+   "input_bytes": 544,
    "native": true,
    "guest": true,
    "journal_equal": true,
    "honoured": [
     true
    ],
-   "cycles_user": 406026,
+   "cycles_user": 407318,
    "cycles_total": 524288,
    "segments": 1,
-   "execute_seconds": 0.073007,
+   "execute_seconds": 0.048288958,
    "ok": true
   },
   {
    "case": "test_rollup run_program #8",
    "input": "case07.bin",
-   "input_bytes": 624,
+   "input_bytes": 656,
    "native": true,
    "guest": true,
    "journal_equal": true,
    "honoured": [
     true
    ],
-   "cycles_user": 711552,
+   "cycles_user": 703176,
    "cycles_total": 1048576,
    "segments": 1,
-   "execute_seconds": 0.090171042,
+   "execute_seconds": 0.056935958,
    "ok": true
   },
   {
@@ -126,29 +126,29 @@
    "cycles_user": 363442,
    "cycles_total": 524288,
    "segments": 1,
-   "execute_seconds": 0.07105575,
+   "execute_seconds": 0.047409,
    "ok": true
   },
   {
    "case": "test_rollup run_program #10",
    "input": "case09.bin",
-   "input_bytes": 416,
+   "input_bytes": 448,
    "native": true,
    "guest": true,
    "journal_equal": true,
    "honoured": [
     true
    ],
-   "cycles_user": 368963,
+   "cycles_user": 368681,
    "cycles_total": 524288,
    "segments": 1,
-   "execute_seconds": 0.070731792,
+   "execute_seconds": 0.04754,
    "ok": true
   },
   {
    "case": "synthetic mixed: 12 deposits, 5 transfers, 17 withdrawals, 5 requests",
    "input": "case10.bin",
-   "input_bytes": 5530,
+   "input_bytes": 5690,
    "native": true,
    "guest": true,
    "journal_equal": true,
@@ -159,10 +159,10 @@
     false,
     false
    ],
-   "cycles_user": 7550296,
+   "cycles_user": 7547772,
    "cycles_total": 8388608,
    "segments": 8,
-   "execute_seconds": 0.463532667,
+   "execute_seconds": 0.270034542,
    "ok": true
   },
   {
@@ -176,7 +176,7 @@
    "cycles_user": 20564917,
    "cycles_total": 22020096,
    "segments": 21,
-   "execute_seconds": 1.179409833,
+   "execute_seconds": 0.66404175,
    "ok": true
   },
   {
@@ -190,7 +190,7 @@
    "cycles_user": 380654,
    "cycles_total": 524288,
    "segments": 1,
-   "execute_seconds": 0.057370625,
+   "execute_seconds": 0.048029292,
    "ok": true
   },
   {

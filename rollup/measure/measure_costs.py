@@ -59,7 +59,7 @@ def settle_case(D, d, r, n_transfers=0, n_wd=0):
         i = accts[j % len(accts)]
         pk = tree.leaves[i][0]
         sk = l2(f"u{j % len(accts)}")[0]
-        nonce = sum(1 for (_, _, rq) in reqs if rq[32:64] == pk)
+        nonce = sum(1 for (_, _, rq) in reqs if rq[64:96] == pk)
         req = ledger.make_request(b.bid, sk, pk, 1_000, nonce, bytes(ws["users"].spk))
         tx, _ = b.request_tx(ws["users"], req, bond=1_000)
         u = transactions.utxo_of(tx, 0)
@@ -70,13 +70,13 @@ def settle_case(D, d, r, n_transfers=0, n_wd=0):
     for j in range(n_transfers):
         a = accts[j % len(accts)]
         to = l2(f"new{j}")[1]
-        n = nonces.get(a, tree.leaves[a][2] + sum(1 for (_, _, rq) in reqs if rq[32:64] == tree.leaves[a][0]))
+        n = nonces.get(a, tree.leaves[a][2] + sum(1 for (_, _, rq) in reqs if rq[64:96] == tree.leaves[a][0]))
         sk = l2(f"u{accts.index(a)}")[0]
         batch2.transfers.append((a, to, ledger.DUST, n, sign_schnorr(sk, ledger.transfer_msg(b.bid, a, to, ledger.DUST, n), aux=bytes(32))))
         nonces[a] = n + 1
     for j in range(n_wd):
         a = accts[j % len(accts)]
-        n = nonces.get(a, tree.leaves[a][2] + sum(1 for (_, _, rq) in reqs if rq[32:64] == tree.leaves[a][0]))
+        n = nonces.get(a, tree.leaves[a][2] + sum(1 for (_, _, rq) in reqs if rq[64:96] == tree.leaves[a][0]))
         sk = l2(f"u{accts.index(a)}")[0]
         dest = bytes(ws["users"].spk)
         batch2.withdrawals.append((a, 1_000, dest, n, sign_schnorr(sk, ledger.withdraw_msg(b.bid, a, 1_000, dest, n), aux=bytes(32))))

@@ -16,7 +16,7 @@ once it is `K` blocks old (`settle_forced`). A one-segment batch proves in ≈ 9
 | State | Merkle-sum tree of depth `D` (8 in the prototype, 24 for production); `root` in the head state is its root |
 | Leaf, node | `leaf(pk, bal, nonce) = H(00 ‖ pk(32) ‖ bal u64 ‖ nonce u32)`, `EMPTY = leaf(0^32, 0, 0)`; `node(L, R, sL, sR) = H(01 ‖ L ‖ R ‖ sL u64 ‖ sR u64)`; account index = path bits, LSB = level 0 |
 | Deposit `recipient` | The account key credited (a new account if it has none) |
-| Request (`REQ_LEN = 175`) | `bid ‖ pk ‖ amount u64 ‖ nonce u32 ‖ dest_len u8 ‖ dest_spk(34, zero-padded) ‖ l2sig(64)`. `pk` is the account key and the bridge's refund key; `l2sig` is its BIP 340 signature over `H("gsr-bridge/v1/request" ‖ req[0:111])` |
+| Request (`REQ_LEN = 207`) | `bid ‖ refund_h ‖ pk ‖ amount u64 ‖ nonce u32 ‖ dest_len u8 ‖ dest_spk(34, zero-padded) ‖ l2sig(64)`. `refund_h` is the bridge's field: the SHA-256 of the scriptPubKey the bond goes back to if nobody settles the request (gsr-bridge D-43; `make_request` uses `dest_spk`). `pk` is the account key; `l2sig` is its BIP 340 signature over `H("gsr-bridge/v1/request" ‖ req[0:143])` |
 | Transfers, withdrawals | Signed L2 messages the operator batches (`ledger.transfer_msg`, `ledger.withdraw_msg`), with account nonces |
 | DA blob | Every changed leaf: `count u32 ‖ (index u32 ‖ pk ‖ bal u64 ‖ nonce u32)*`, 48 B per changed account; the genesis OP_RETURN carries the initial leaves in the same format |
 | Beneficiary | The account credited with the request bonds of the batch |

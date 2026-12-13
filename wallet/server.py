@@ -288,7 +288,7 @@ class Playground:
         if len(self.deposits) >= covenants.DMAX:
             raise UserError(f"a batch holds at most {covenants.DMAX} deposits: settle first")
         pk = self.l2[who][1]
-        dep = transactions.make_dep(self.bridge.bid, pk, pk, DEP_R)
+        dep = transactions.make_dep(self.bridge.bid, pk, self.spk_of(self.node.cli("getnewaddress", wallet=who)), DEP_R)
         spk = self.bridge.inst.dep_spk(dep)
         txid, vout, val = fund(self.node, spk, amount, who)
         self.record(f"deposit {who.title()}", txid)

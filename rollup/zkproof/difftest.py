@@ -73,7 +73,7 @@ def recorded():
 
 # ---------------------------------------------------------------------------------------------
 # synthetic cases
-REFUND = covenants.key("difftest refund")[1]
+REFUND = b"\x51\x20" + covenants.key("difftest refund")[1]     # a deposit's refund scriptPubKey
 BENEF = covenants.key("L2 operator-beneficiary")[1]
 
 

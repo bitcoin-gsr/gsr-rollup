@@ -1,20 +1,20 @@
 {
- "image_id": "2f5b61b0269834a44b0af0962afc65a47f941c96cdc6fb0dab53ccceb9076886",
+ "image_id": "b72ba74302d7987ad0d6930dcc14f1fe28aa7d158a225bf4690f18c49c669634",
  "verifier": "gsr-stark-verifier @ 17aae29",
  "verifier_bytes": 51881,
  "proof_items": 762,
  "proof_item_bytes": 227725,
  "standin_settle": {
-  "leaf_bytes": 1793,
-  "weight": 3487,
+  "leaf_bytes": 1808,
+  "weight": 3502,
   "gsrnet_vector_runner": {
-   "budget": 32070000,
-   "varops": 6631778
+   "budget": 32220000,
+   "varops": 6647810
   }
  },
  "real_settle": {
-  "leaf_bytes": 53790,
-  "weight": 284828
+  "leaf_bytes": 53805,
+  "weight": 284843
  },
  "verifier_adds_weight": 281341
 }
