@@ -5,4 +5,4 @@
 [submodule "gsr-stark-verifier"]
 	path = gsr-stark-verifier
 	url = ../gsr-stark-verifier
-	branch = journal-digest
+	branch = main

@@ -1,6 +1,6 @@
 {
  "image_id": "2f5b61b0269834a44b0af0962afc65a47f941c96cdc6fb0dab53ccceb9076886",
- "verifier": "gsr-stark-verifier @ 2add5ad",
+ "verifier": "gsr-stark-verifier @ 17aae29",
  "verifier_bytes": 51881,
  "proof_items": 762,
  "proof_item_bytes": 227725,
