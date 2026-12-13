@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The bridge's verifier slot (gsr-bridge docs/INTERFACE.md) filled with the RISC Zero verifier of the
-`gsr-stark-verifier-poc/` submodule, generated for this guest.
+`gsr-stark-verifier/` submodule, generated for this guest.
 
 Binding. The guest commits journal = pi. The settle leaf computes pi from the transaction (gsr-bridge SPEC §4.6)
 and leaves jd = SHA-256(pi) above the proof items. The verifier is generated for the guest's image ID: it computes

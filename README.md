@@ -3,7 +3,7 @@
 An account rollup that settles on Bitcoin through [gsr-bridge](gsr-bridge/README.md) (the `gsr-bridge/`
 submodule). Users hold balances in a Merkle-sum account tree, pay each other with signed transfers, and leave with
 signed withdrawals. Every batch is proven with RISC Zero and verified in Script by the bridge, with the verifier of
-the `gsr-stark-verifier-poc/` submodule. The bridge does not
+the `gsr-stark-verifier/` submodule. The bridge does not
 know any of this: the rollup is one side system behind its interface (`gsr-bridge/docs/INTERFACE.md`).
 
 Exits need no operator: a user posts a forced request, and anyone with a prover and the chain's data settles it
@@ -32,7 +32,7 @@ or new account that would create such a balance makes the batch invalid.
 | Path | What it is |
 |---|---|
 | `gsr-bridge/` | The bridge (submodule): covenants, transactions, the spec |
-| `gsr-stark-verifier-poc/` | The RISC Zero STARK verifier in Script (submodule): its generator, tests and measurements |
+| `gsr-stark-verifier/` | The RISC Zero STARK verifier in Script (submodule): its generator, tests and measurements |
 | `rollup/ledger.py` | The rollup, Python side: account tree, L2 messages, the request record, DA replay. `run_program` runs the Rust program natively |
 | [rollup/zkproof/](rollup/zkproof/README.md) | The program in Rust (`core/`), the RISC Zero guest and prover CLI, the glue that puts the verifier into the bridge's settle leaves, the native-vs-guest difftest, the real-proof regtest run |
 | `rollup/tests/test_rollup.py` | The rollup through the bridge: 4 consensus cases and 6 program checks (stand-in verifier) → `measurements/offline_rollup.json` |
@@ -44,7 +44,7 @@ or new account that would create such a balance makes the batch invalid.
 ## Running
 
 ```sh
-git -c protocol.file.allow=always submodule update --init   # gsr-bridge and gsr-stark-verifier-poc (local paths; the flag is not needed for remote URLs)
+git -c protocol.file.allow=always submodule update --init   # gsr-bridge and gsr-stark-verifier (local paths; the flag is not needed for remote URLs)
 python3 rollup/tests/test_rollup.py        # no node
 python3 rollup/tests/live_runs.py regtest   # private regtest node
 python3 wallet/server.py                   # http://localhost:8742

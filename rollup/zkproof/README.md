@@ -1,16 +1,16 @@
 # zkproof/: the ledger transition proven with RISC Zero, verified in the settlement
 
-This folder holds the side system's state-transition program in Rust (`core/`), proves each batch with RISC Zero, and fills the bridge's verifier slot with gsr-stark-verifier-poc's verifier for this guest, which the settle leaves run to check the receipt on chain (D-3). No oracle key is involved. Until 2026-10-30 it was `prototype/guest/` ("guest" is RISC Zero's term for the proven program).
+This folder holds the side system's state-transition program in Rust (`core/`), proves each batch with RISC Zero, and fills the bridge's verifier slot with gsr-stark-verifier's verifier for this guest, which the settle leaves run to check the receipt on chain (D-3). No oracle key is involved. Until 2026-10-30 it was `prototype/guest/` ("guest" is RISC Zero's term for the proven program).
 
 **Origin**
 - **Written here:** the program (`core/`; `rollup/ledger.py::run_program` runs it natively, the guest in `methods/guest/` proves it), the prover CLI (`host/`) and the Python around it. Until 2026-10-30 `ledger.py` had its own Python copy of the program, kept byte-identical by `difftest.py`.
-- **From gsr-stark-verifier-poc** (the `gsr-stark-verifier-poc/` submodule): the verifier's script generator, its Python reference verifier and its `gsr compress` step. `verifier.py` calls them for this guest's image ID and holds no verifier code of its own.
+- **From gsr-stark-verifier** (the `gsr-stark-verifier/` submodule): the verifier's script generator, its Python reference verifier and its `gsr compress` step. `verifier.py` calls them for this guest's image ID and holds no verifier code of its own.
 - **From gsr-tooling** (`projects/gsr-tooling` @ 3270914, the commit the verifier pins): the `gsr` CLI the verifier compresses its script with.
-- **RISC Zero:** v3.0.6 with gsr-stark-verifier's `risc0-v3.0.6.patch`, checked out at `projects/risc0-stock`. The guest uses RISC Zero's sha2, k256 and crypto-bigint forks.
+- **RISC Zero:** v3.0.6 with the `risc0-succinct/risc0-v3.0.6.patch` of github.com/ekrembal/gsr-stark-verifier (a10f734, the repository our verifier derives from), checked out at `projects/risc0-stock`. The guest uses RISC Zero's sha2, k256 and crypto-bigint forks.
 
 **Status (2026-12-13)**
 - Since gsr-bridge D-41 the bridge's outputs carry their state as a node of the script tree, with nothing in the internal key. The guest and its receipts are unchanged (same image ID); the leaves, and so every `bridge_id` and `pi`, changed. `regtest_one_batch.py` was rerun: all three settle leaves on real receipts (below).
-- Since gsr-bridge D-40 the verifier is gsr-stark-verifier-poc's. The guest and its receipts are unchanged (same image ID); the settle leaves, and so every `bridge_id` and `pi`, changed. `regtest_one_batch.py` was rerun: all three settle leaves on real receipts (below).
+- Since gsr-bridge D-40 the verifier is gsr-stark-verifier's. The guest and its receipts are unchanged (same image ID); the settle leaves, and so every `bridge_id` and `pi`, changed. `regtest_one_batch.py` was rerun: all three settle leaves on real receipts (below).
 - Q1 is closed on regtest, with the verifier in a separate transaction V at the time. Since D-3 the verifier runs inside the settlement; it passes consensus there on a real seal (below).
 - Since gsr-bridge D-34 (proof-only exits), D-38 (instance constants in the leaves) and D-39 (the review 3 fixes) the guest is unchanged (same image ID), but the leaves, and so every `bridge_id` and `pi`, changed; `regtest_one_batch.py` was rerun with a real receipt, now verified inside the settlement (below). Exits without the operator are settlements with a proof of their own: `settle_forced` and `settle_any` have both run with real receipts (below), and `rollup/tests/live_runs.py` covers their cases with the stand-in.
 - The verifier pins RISC Zero's stock inner control root `a54dc85a…1f56`. No local recursion program, such as privacy-rollup's `resolve_zk`, is under it.
@@ -65,7 +65,7 @@ dc961c7; with the verifier in a separate transaction V and the freezes (before D
 
 The guest commits `journal = pi`, where `pi = H(bridge_id ‖ th)` (gsr-bridge SPEC §4.6). The settle leaf computes `pi` from the transaction and hashes it: `jd = SHA-256(pi)` is the journal digest inside RISC Zero's `ReceiptClaim`.
 
-So the verifier **computes the claim digest from jd** (gsr-stark-verifier-poc's README, "A guest image instead of
+So the verifier **computes the claim digest from jd** (gsr-stark-verifier's README, "A guest image instead of
 one claim"): two tagged hashes, and no journal in the witness.
 
 ```
@@ -101,7 +101,7 @@ Still assumed: the same toolchain (`rust-toolchain.toml`, the RISC Zero toolchai
 | `methods/build.rs`, `remap-rustc.sh`, `guest/vendor/` | Reproducible image ID (above). |
 | `host/src/main.rs` | `bridge-host id \| exec <input> \| prove <input> <out>`. `prove` runs segments → lift/join → `identity_sha256_padded`, verifies natively, and writes `receipt.json`, `seal.bin`, `journal.bin` and `stats.json`. |
 | `difftest.py` | Differential test: native run against the guest (executor) → `measurements/zkproof_difftest.json` |
-| `verifier.py` | Fills the bridge's verifier slot (gsr-bridge INTERFACE.md) with gsr-stark-verifier-poc's verifier for this guest: `real_verifier(image_id)` and `proof_items(image, receipt, seal)`. Run as a script, it measures an empty settlement with the stand-in and with the verifier |
+| `verifier.py` | Fills the bridge's verifier slot (gsr-bridge INTERFACE.md) with gsr-stark-verifier's verifier for this guest: `real_verifier(image_id)` and `proof_items(image, receipt, seal)`. Run as a script, it measures an empty settlement with the stand-in and with the verifier |
 | `regtest_one_batch.py` | Regtest runs with real receipts: an operator's settlement, then `settle_forced` and `settle_any` by a watcher |
 | `risc0-skip-metal.patch` | Applied to `projects/risc0-stock`: lets the build skip Metal kernels with `RISC0_SKIP_METAL=1` (CPU-only proving). It touches no recursion program. |
 
@@ -144,6 +144,6 @@ Python exceptions (KeyError, overflow) are rejections in the guest. BIP 340 is w
 
 1. **Q2 audit items found here**:
    - **Phantom leaves in the ledger.** `ledger.AccountTree.set` accepts an index ≥ 2^D. Such a leaf counts in `total()` but not in the root. Harmless in `ledger.py`, but a guest without the range check would let a prover hide balance. The guest checks the range.
-   - **New script code to review:** the settle leaf's `pi` binding (`covenants.build_settle`) and the verifier's claim computation (gsr-stark-verifier-poc's `generate.py`, the `image_id` branch).
+   - **New script code to review:** the settle leaf's `pi` binding (`covenants.build_settle`) and the verifier's claim computation (gsr-stark-verifier's `generate.py`, the `image_id` branch).
    - **Toolchain pinning.** The image ID no longer depends on paths, but other machines must use the same toolchains; a containerised build would pin them.
 2. **Scaling, not needed for the PoC.** The guest rebuilds the whole tree from all leaves, which costs n·D hashes. At D = 24 and 1 M accounts that is infeasible. Production needs Merkle-path witnesses and an index for `by_pk` lookups.

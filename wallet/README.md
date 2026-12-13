@@ -37,7 +37,7 @@ wallets stay, off-chain balances start over, and the old bridge's head stays on 
 - **Stand-in** (default): the settle leaf checks an oracle signature over PI (`Bridge.proof_items`, `ledger.prove`).
   Settlement is instant.
 - **RISC Zero**: the leaves embed the compressed verifier of the current guest image
-  (`verifier.real_verifier`, from the gsr-stark-verifier-poc submodule; a few seconds). **Settle** proves the batch
+  (`verifier.real_verifier`, from the gsr-stark-verifier submodule; a few seconds). **Settle** proves the batch
   with `bridge-host prove` in a background thread, CPU only, and puts the receipt's witness items into S
   (`verifier.proof_items`, as `zkproof/regtest_one_batch.py`). Measured in this UI: 25 s for one deposit, 54 s for one transfer. The
   Operator card shows a timer, and Alice and Bob keep transacting meanwhile into the next batch, which builds on the

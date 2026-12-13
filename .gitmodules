@@ -2,7 +2,7 @@
 	path = gsr-bridge
 	url = ../gsr-bridge
 	branch = main
-[submodule "gsr-stark-verifier-poc"]
-	path = gsr-stark-verifier-poc
-	url = ../gsr-stark-verifier-poc
+[submodule "gsr-stark-verifier"]
+	path = gsr-stark-verifier
+	url = ../gsr-stark-verifier
 	branch = journal-digest
