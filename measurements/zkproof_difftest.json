@@ -10,10 +10,10 @@
    "guest": true,
    "journal_equal": true,
    "honoured": [],
-   "cycles_user": 671699,
+   "cycles_user": 676445,
    "cycles_total": 1048576,
    "segments": 1,
-   "execute_seconds": 0.058768333,
+   "execute_seconds": 0.06412925,
    "ok": true
   },
   {
@@ -26,10 +26,10 @@
    "honoured": [
     true
    ],
-   "cycles_user": 405877,
+   "cycles_user": 405498,
    "cycles_total": 524288,
    "segments": 1,
-   "execute_seconds": 0.048516084,
+   "execute_seconds": 0.047891625,
    "ok": true
   },
   {
@@ -43,10 +43,10 @@
     true,
     false
    ],
-   "cycles_user": 689931,
+   "cycles_user": 696434,
    "cycles_total": 1048576,
    "segments": 1,
-   "execute_seconds": 0.05738025,
+   "execute_seconds": 0.05728475,
    "ok": true
   },
   {
@@ -77,10 +77,10 @@
    "guest": true,
    "journal_equal": true,
    "honoured": [],
-   "cycles_user": 388461,
+   "cycles_user": 383120,
    "cycles_total": 524288,
    "segments": 1,
-   "execute_seconds": 0.0481175,
+   "execute_seconds": 0.047470833,
    "ok": true
   },
   {
@@ -93,10 +93,10 @@
    "honoured": [
     true
    ],
-   "cycles_user": 407318,
+   "cycles_user": 404532,
    "cycles_total": 524288,
    "segments": 1,
-   "execute_seconds": 0.048288958,
+   "execute_seconds": 0.048102584,
    "ok": true
   },
   {
@@ -109,10 +109,10 @@
    "honoured": [
     true
    ],
-   "cycles_user": 703176,
+   "cycles_user": 705317,
    "cycles_total": 1048576,
    "segments": 1,
-   "execute_seconds": 0.056935958,
+   "execute_seconds": 0.05707,
    "ok": true
   },
   {
@@ -126,7 +126,7 @@
    "cycles_user": 363442,
    "cycles_total": 524288,
    "segments": 1,
-   "execute_seconds": 0.047409,
+   "execute_seconds": 0.047374292,
    "ok": true
   },
   {
@@ -142,7 +142,7 @@
    "cycles_user": 368681,
    "cycles_total": 524288,
    "segments": 1,
-   "execute_seconds": 0.04754,
+   "execute_seconds": 0.047343834,
    "ok": true
   },
   {
@@ -162,7 +162,7 @@
    "cycles_user": 7547772,
    "cycles_total": 8388608,
    "segments": 8,
-   "execute_seconds": 0.270034542,
+   "execute_seconds": 0.265916083,
    "ok": true
   },
   {
@@ -176,7 +176,7 @@
    "cycles_user": 20564917,
    "cycles_total": 22020096,
    "segments": 21,
-   "execute_seconds": 0.66404175,
+   "execute_seconds": 0.665905833,
    "ok": true
   },
   {
@@ -190,7 +190,7 @@
    "cycles_user": 380654,
    "cycles_total": 524288,
    "segments": 1,
-   "execute_seconds": 0.048029292,
+   "execute_seconds": 0.047803833,
    "ok": true
   },
   {

@@ -3,7 +3,7 @@
  "A_exits_complete": true,
  "A_exits_paid": 5,
  "reorg": {
-  "invalidated_block": "3b49f1f679f565c6533c23d39dd95995d96a153118d970a0c42bcda4300d1650",
+  "invalidated_block": "2d720a2c342baef60fdeb17c72b778f39f854cc3af237d41b27a7b8de347a484",
   "s1_back_in_mempool": true,
   "height_after_invalidate": 143,
   "s1_reconfirmed_height": 144
@@ -11,7 +11,7 @@
  "log": [
   {
    "label": "A genesis",
-   "txid": "b318177ebb5bad17bb500f3d6e32bc473ddbae3607ce8424472caa406f9d7bde",
+   "txid": "9488e671cbd5f2e153d1df9b92c2fab9fc2402b8bf621ee8ffdfdfa3bbb7ebca",
    "weight": 872,
    "vsize": 218,
    "varops": 0,
@@ -24,7 +24,7 @@
   },
   {
    "label": "A deposit alice 200k",
-   "txid": "06bf287d3d48c140573c588a7bbbbafcd66d2df56da41da4b0c33c2697ac5623",
+   "txid": "246a8aebde7145adccfc74355edca68582c48837dfab5abd4afa790938030c69",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -36,7 +36,7 @@
   },
   {
    "label": "A deposit bob 150k",
-   "txid": "50fd529407e4c5c22266f14b61e6d63d018e67feb4f9c1cbe59875996be680ab",
+   "txid": "68d61aca5592fcde498cd2e4bb0aceca79dee14f7bbd20f1f04e8cfa788a8f0c",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -48,7 +48,7 @@
   },
   {
    "label": "A malformed deposit (wrong bridge id)",
-   "txid": "ba06db56f2f2b90ac175ae7519006b647618de4217c72f0871ec49e5e85eae81",
+   "txid": "a0ea42c225af629db65910a7b5bf553f9fda40af2d7613e88b19e5e409f1efd0",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -61,7 +61,7 @@
   },
   {
    "label": "A S1 settlement (operator; 2 deposits, 1 transfer, 1 withdrawal paying bob 30k)",
-   "txid": "efafb51f14921ca14990dceacd290d7192b8a49aeef4ef7ebb4280afdb8e6e96",
+   "txid": "59a9dbc074f89bb57baf57cc846807ca4918249974c674498c0db4aa668939c1",
    "weight": 5458,
    "vsize": 1365,
    "varops": 9466416,
@@ -75,11 +75,11 @@
   },
   {
    "label": "A refund of malformed deposit too early (CSV)",
-   "txid": "26e97cfc6744bbad450d807d96e484e4096aae0b1c593039e1b770a254f9c714",
-   "weight": 1112,
-   "vsize": 278,
-   "varops": 96190,
-   "varops_budget": 8320000,
+   "txid": "bfe7cbfcc41f241a7c473a852bc850e735ccfbc771c289fee1d896f1738306e8",
+   "weight": 1113,
+   "vsize": 279,
+   "varops": 96267,
+   "varops_budget": 8330000,
    "consensus_error": null,
    "accepted": false,
    "reject": "non-BIP68-final",
@@ -87,7 +87,7 @@
   },
   {
    "label": "A forced withdrawal request (carol 20k, bond 5000)",
-   "txid": "653c34e8aa315fb41407ad56033c6d674be68236cab9767f19367a14f78017e1",
+   "txid": "f992800d6abd4d57245c7db4bedd00723515bff04de3f9309c646095f5710de2",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -99,7 +99,7 @@
   },
   {
    "label": "A settle_any 1 blocks after S1 (< T_op = 3; BIP 68)",
-   "txid": "b1d10976fec01dfc45d6201ebfe5eac0ca6000c1c53389e7fde9d781f4106c58",
+   "txid": "0c69ba3e37e56f30b5b59c3c727b16802ffcb81e2285d96bd2fd04848d0919c2",
    "weight": 4908,
    "vsize": 1227,
    "varops": 8197155,
@@ -111,7 +111,7 @@
   },
   {
    "label": "A S2 fallback settlement by a third party, T_op blocks after S1 (forced request honoured, pays carol 20k)",
-   "txid": "16cf06d0e0cebb37195a59fb047698c0426f164c0dffdb030ff07da9e1a9c252",
+   "txid": "af04f15e64d4049e0be2c23ff52a829b2ffb7df81871c39089e4acb566fd531a",
    "weight": 4908,
    "vsize": 1227,
    "varops": 8197155,
@@ -125,11 +125,11 @@
   },
   {
    "label": "A refund of malformed deposit after R=6",
-   "txid": "26e97cfc6744bbad450d807d96e484e4096aae0b1c593039e1b770a254f9c714",
-   "weight": 1112,
-   "vsize": 278,
-   "varops": 96190,
-   "varops_budget": 8320000,
+   "txid": "bfe7cbfcc41f241a7c473a852bc850e735ccfbc771c289fee1d896f1738306e8",
+   "weight": 1113,
+   "vsize": 279,
+   "varops": 96267,
+   "varops_budget": 8330000,
    "consensus_error": null,
    "accepted": true,
    "reject": null,
@@ -138,7 +138,7 @@
   },
   {
    "label": "A exit request: creator asks for the whole 10000",
-   "txid": "73b23f1d5e346089728d85a4221f487431c585fa7c5fac153114681db879883c",
+   "txid": "a6fbb93189afa3f8eeb79a5c7e616dc016bc998ef990c8aa5c7bfe62438c3b0b",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -150,7 +150,7 @@
   },
   {
    "label": "A exit request: alice asks for the whole 150000",
-   "txid": "6097061f26a003ae04cbd40e3280285b730a0b7b15921b307c9172afa975e010",
+   "txid": "622687d760c5da0d76eb41e359e72a7eddc23e46e522fc32ecdf812c8f0d92ef",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -162,7 +162,7 @@
   },
   {
    "label": "A exit request: bob asks for the whole 120000",
-   "txid": "9cd296bde2be552bcba3fab5b636e8a00cf6976bcfbdae0e5d434aa52258604b",
+   "txid": "6002020c35a7efabcf04bc58c0613814404c43377f384f8438e0b1e4d7ada95c",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -174,7 +174,7 @@
   },
   {
    "label": "A exit request: carol asks for the whole 30000",
-   "txid": "cb67d9d03c74580e8353a00d71e5541605d2d78947620f02d9d15ff393555492",
+   "txid": "897f12def066cf7a2f185445b48fb9eb7e6808f49fdf2be90a2a53c9a6f40aeb",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -186,7 +186,7 @@
   },
   {
    "label": "A exit request: mallory asks for the whole 5000",
-   "txid": "d128cf1874b2c83993ec641cd201ccbadb90367a8ee9b9cd1c1128c5fab6667b",
+   "txid": "77ed862f0013699bd6e5770bd4f25d252b3b63c5acf91cc9fe6a8cde14f6b16d",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -198,7 +198,7 @@
   },
   {
    "label": "A settle_forced 1 blocks after the requests (< K = 4; BIP 68)",
-   "txid": "48fa02e930853a4fab5e2b0c50d5f1f1c32210e5983bf5599e78d01a8a989982",
+   "txid": "4959747347e18439822b6cae062406d3e25b3152919507a1814b90a60b473d18",
    "weight": 10033,
    "vsize": 2509,
    "varops": 13908459,
@@ -210,7 +210,7 @@
   },
   {
    "label": "A S3 settle_forced by a watcher: 5 exits paid in one settlement (operator gone)",
-   "txid": "e8f629a807bcb240dbf5c776a386c0adcfbcee813951929faec6ee6abcc5ecee",
+   "txid": "49912f54e4ba8452085c3c08ed78f47c22dcd93b856b70f891a6aeafe93ce905",
    "weight": 10033,
    "vsize": 2509,
    "varops": 13908459,
@@ -224,7 +224,7 @@
   },
   {
    "label": "B genesis",
-   "txid": "f53e1171b6269a316827b8c287830de25c136be9b5ef7a49b7be32a15dfa4861",
+   "txid": "aebf3bb3220144ca1bdd63b5a60cc51937519db4a6a00b3d372c951cacfab520",
    "weight": 872,
    "vsize": 218,
    "varops": 0,
@@ -237,7 +237,7 @@
   },
   {
    "label": "B deposit alice 200k",
-   "txid": "f7f731f6bc0b992c94de45e8c07b1baa363c90e74609e513a07f087fe15a41e5",
+   "txid": "3cd1d8ed697e95f8b37ef44388996c5950e0695cec4eea9e7868a3af037b6823",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -249,7 +249,7 @@
   },
   {
    "label": "B deposit bob 150k",
-   "txid": "b4686d073713dfcca7a0c3d8adee88882b8cbb3bcced6672228761ac20727d13",
+   "txid": "c1a62d16c5e78a52f775d7f7564b06fe0d1bc293b1fc4741d55fcda2e6f1d3c3",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -261,7 +261,7 @@
   },
   {
    "label": "B malformed deposit (wrong bridge id)",
-   "txid": "c6f29030dc622ee10ae07c185159d205b6cbe351a477cec40d47cf44a576fb55",
+   "txid": "5f430a1c87358d933ea66e0f1ccf31d9519a41ba5d471fd7fe2d4076972a73ae",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -274,7 +274,7 @@
   },
   {
    "label": "B S1 settlement (operator; 2 deposits, 1 transfer, 1 withdrawal paying bob 30k)",
-   "txid": "f3696c42d73736c297b3722a20069d2ee616008452d2b01e82916b59dd7d79db",
+   "txid": "7d11f1eb3faf79bdfd7c2b6cab6ae465468efe81220ea95b009224723c40bd1c",
    "weight": 5458,
    "vsize": 1365,
    "varops": 9466416,
@@ -288,11 +288,11 @@
   },
   {
    "label": "B refund of malformed deposit too early (CSV)",
-   "txid": "ffa59fbece7e1ac3ee0b4f8de3cc716d2f818f6cb05c7e238f21efa7ea775c29",
-   "weight": 1112,
-   "vsize": 278,
-   "varops": 96190,
-   "varops_budget": 8320000,
+   "txid": "0948c554c512b9b31c7ca5ce82bae6f732f612b5f641993172ea9575dd76cb44",
+   "weight": 1113,
+   "vsize": 279,
+   "varops": 96267,
+   "varops_budget": 8330000,
    "consensus_error": null,
    "accepted": false,
    "reject": "non-BIP68-final",
@@ -300,7 +300,7 @@
   },
   {
    "label": "B deposit carol 60k",
-   "txid": "21938c4051454820fecf8086c6b19c52883bd707e2065a9024d2e436f1afd381",
+   "txid": "78fc23bf35e03805dea7526ae9957b13c8d1e7031296c1f77a08e4dba64252c3",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -313,7 +313,7 @@
   },
   {
    "label": "B covenant copy: fake head under the real leaves",
-   "txid": "d6dfa4cf7c0743cb5e09db98c08def1d183e837bc59fa0279f37a433762de240",
+   "txid": "f66e74e7d1f96705961999ff7746822a9f035c25d95cb7287fa25fa1d78c1c27",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -326,7 +326,7 @@
   },
   {
    "label": "B covenant copy collects carol's deposit (lineage must reject)",
-   "txid": "640992fcbdd3cde8f9fe129057144fc22fb1b1d0739a9d5909845cb55e0a6534",
+   "txid": "c203e0d0e08c88f09054d936a75f9a18a1b8db57c2c3d0ed54d4f3c0055c1217",
    "weight": 4242,
    "vsize": 1061,
    "varops": null,
@@ -338,7 +338,7 @@
   },
   {
    "label": "B stale competing settlement on the spent head",
-   "txid": "98fbbc814963cb10b48421c9c67bcbfb9cd8aaaade0049dbd949f129287c8bd3",
+   "txid": "a9e0744399bbb548fc8d05d89f92a2f37d2366650953641095f373f3eb4625dc",
    "weight": 4370,
    "vsize": 1093,
    "varops": 8044543,
@@ -350,7 +350,7 @@
   },
   {
    "label": "B competing proof rebased onto the new head (old root/seq bound)",
-   "txid": "3227c5f50aa9a00159931b0b44bcba28b6fb0ce09b6cf6f1a408fe20f3aa122c",
+   "txid": "0b120665a176379b4fed2aa3718daa74f98c389289cc1497d4d04cb51a3c64c5",
    "weight": 3822,
    "vsize": 956,
    "varops": null,
@@ -362,7 +362,7 @@
   },
   {
    "label": "B forced request (carol 40k) ignored by the operator",
-   "txid": "9269ab9f4725af228d9016a5729392712fea0b6f40498315718b5a74722c2e76",
+   "txid": "f3d886f9ee2f218433077cee94e6ea7e648a880afd395fc59b56ac30048f5281",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -375,7 +375,7 @@
   },
   {
    "label": "B request by mallory with a bond below REQ_MIN",
-   "txid": "480047b84737a6fd6089c69056e2b449b957319f2321808616aaf53c86d0433d",
+   "txid": "e9b4104c1a4999170f563333d72c51bb19ab06c307cba81764fb93c7ecd2cdd2",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -388,7 +388,7 @@
   },
   {
    "label": "B settle_forced in a version-1 tx right away (H-1)",
-   "txid": "5e9fa1b0a4b03c22c7e1a5da8c091015e2d071f4298bc6e1d195536120b65698",
+   "txid": "3a050bf7f723941fb33262eef78765a4137ac01beed39e6932e7289d519de9e8",
    "weight": 4952,
    "vsize": 1238,
    "varops": null,
@@ -400,7 +400,7 @@
   },
   {
    "label": "B settle_forced with age 3 < K",
-   "txid": "7dd2791b3ea93207e00d6058a93eefdf98952a31c1edf117d8772e6c653371ed",
+   "txid": "e94b685ae60e865fc426fee747a9fd5eb3086b4473e0085ac0f5a389005c906a",
    "weight": 4952,
    "vsize": 1238,
    "varops": null,
@@ -412,7 +412,7 @@
   },
   {
    "label": "B covenant copy consumes carol's request (lineage must reject)",
-   "txid": "7afbb2584ad14ac32814603e0f507e49386db17b8fafa42463f4ebc8d32c62be",
+   "txid": "d27bdebddd257d2017d9f88af0413ceb0f65e698baa4e827f640d82bd6c79dd9",
    "weight": 4432,
    "vsize": 1108,
    "varops": null,
@@ -424,7 +424,7 @@
   },
   {
    "label": "B settle_forced with a bond below REQ_MIN (M-2)",
-   "txid": "19dce60fc43c2f8a32db71f1e0db9c9adc1cc08e14b10df0b287aa921a538bcc",
+   "txid": "10aadfb7f095c0405be6ff613e1d914093502709abbd5346c0898561acdfaa73",
    "weight": 4732,
    "vsize": 1183,
    "varops": null,
@@ -436,7 +436,7 @@
   },
   {
    "label": "B settle_forced by a watcher after K blocks: carol is paid 40k without the operator",
-   "txid": "6d407dccd4b968b82bd7dc5f87b9645087043e4abdea7d41daba8df52adb53aa",
+   "txid": "d3ae3539541468a9caea66b7d9d6aa1ae779106a8d8d9f61a2e0fe7247476c9d",
    "weight": 4952,
    "vsize": 1238,
    "varops": 8232859,
@@ -449,11 +449,11 @@
   },
   {
    "label": "B request refund 6 blocks after posting (< 2K = 8; BIP 68)",
-   "txid": "0a4bac856418ee73f66a7cbb78f5651f2425da1478984d499f98249ebf252ec3",
-   "weight": 1215,
+   "txid": "47965f8325be36de331070cbc85c8de0b1e1cd946fd1ad3d94522cf1399c9cb2",
+   "weight": 1216,
    "vsize": 304,
-   "varops": 99198,
-   "varops_budget": 9350000,
+   "varops": 99387,
+   "varops_budget": 9360000,
    "consensus_error": null,
    "accepted": false,
    "reject": "non-BIP68-final",
@@ -461,11 +461,11 @@
   },
   {
    "label": "B unsettled request's bond sent back to the requester by a watcher after 2K (M-1)",
-   "txid": "0a4bac856418ee73f66a7cbb78f5651f2425da1478984d499f98249ebf252ec3",
-   "weight": 1215,
+   "txid": "47965f8325be36de331070cbc85c8de0b1e1cd946fd1ad3d94522cf1399c9cb2",
+   "weight": 1216,
    "vsize": 304,
-   "varops": 99198,
-   "varops_budget": 9350000,
+   "varops": 99387,
+   "varops_budget": 9360000,
    "consensus_error": null,
    "accepted": true,
    "reject": null,
@@ -474,7 +474,7 @@
   },
   {
    "label": "R genesis",
-   "txid": "2fe61c50d05f36672729ece3f72dd5f18e183e70148864e7e41c6e7dd51b941e",
+   "txid": "1d1c8f0416e6a3bf647dcc4891073f8a8232f1d8131b8f490ff5ca94af8a8510",
    "weight": 872,
    "vsize": 218,
    "varops": 0,
@@ -487,7 +487,7 @@
   },
   {
    "label": "R deposit alice 200k",
-   "txid": "b78f62ab1e8c85ea7dd729011b199b572adc6d03e79b7af022dea26c90c1774f",
+   "txid": "faacac943a1424b63b274c00b0c83c8d393f037f73827fa0128c5657b5e2eb5d",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -499,7 +499,7 @@
   },
   {
    "label": "R deposit bob 150k",
-   "txid": "2938d0dd630eaf13f6aaeb684b71c0dc02534db6ed5c93ecf08c4a7011f67205",
+   "txid": "3795b046f2ddb6f02f5c9eec1510e29aee341664d76a4b609b9aebd7e7f84321",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -511,7 +511,7 @@
   },
   {
    "label": "R malformed deposit (wrong bridge id)",
-   "txid": "01615140f53690352cab96bab6046841f23f80b17caca5ab03ebda6afd0ffa22",
+   "txid": "dbab424c75efe58e229387c900425eb8a45b4ac2ac1abad54b8116bc874ac3ce",
    "weight": 616,
    "vsize": 154,
    "varops": 0,
@@ -524,7 +524,7 @@
   },
   {
    "label": "R S1 settlement (operator; 2 deposits, 1 transfer, 1 withdrawal paying bob 30k)",
-   "txid": "ebd9ca7b58ac4733b336bf94d49cece7a49db08f0efb0049de06a212ae9c3c5c",
+   "txid": "411844064d987e1da195d4d5dce73bd605601df41964d530e733f36833e283fd",
    "weight": 5458,
    "vsize": 1365,
    "varops": 9466416,
@@ -538,11 +538,11 @@
   },
   {
    "label": "R refund of malformed deposit too early (CSV)",
-   "txid": "a5765b813c7735f48a6ad29bf5299e7b6df6cbd53f834c9776051cafd1f7dfae",
-   "weight": 1112,
-   "vsize": 278,
-   "varops": 96190,
-   "varops_budget": 8320000,
+   "txid": "eb626b470897ca5dc2c1165e9399c447083f70985905b7f8cfca23e4fd46545a",
+   "weight": 1113,
+   "vsize": 279,
+   "varops": 96267,
+   "varops_budget": 8330000,
    "consensus_error": null,
    "accepted": false,
    "reject": "non-BIP68-final",

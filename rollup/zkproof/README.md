@@ -30,9 +30,9 @@ This folder holds the side system's state-transition program in Rust (`core/`), 
 
 | | Result |
 |---|---|
-| Proof | 668,521 cycles, 1 segment, **225.4 s** wall (104 s in an earlier run; wall time depends on what else the machine runs): segment 177.2 s, lift/join 32.0 s, `identity_sha256_padded` 15.9 s. Peak memory 10.3 GB. Verified natively. |
-| Receipt | Claim `c47e185a…0c61`. Its control ID, control root and inner control root `a54dc85a…1f56` are the verifier's, and the verifier's Python reference accepts the seal; both are checked before the settlement is built. |
-| S1 (operator; 2 deposits, 1 transfer, 1 withdrawal paying bob 30k) | **286,799 WU**. 1,564,783,441 of 2,864,190,000 varops (54.6%). Mined at height 114 under standard policy. |
+| Proof | 679,022 cycles, 1 segment, **374.6 s** wall (104 s in an earlier run; wall time depends on what else the machine runs): segment 302.8 s, lift/join 56.1 s, `identity_sha256_padded` 15.5 s. Peak memory 10.1 GB. Verified natively. |
+| Receipt | Claim `2675f379…4525`. Its control ID, control root and inner control root `a54dc85a…1f56` are the verifier's, and the verifier's Python reference accepts the seal; both are checked before the settlement is built. |
+| S1 (operator; 2 deposits, 1 transfer, 1 withdrawal paying bob 30k) | **286,799 WU**. 1,564,750,639 of 2,864,190,000 varops (54.6%). Mined at height 114 under standard policy. |
 | Altered S1 | **Rejected**, by mempool and consensus (`OP_NUMEQUALVERIFY`, the verifier's check of the claim): the settlement of another transition (only the beneficiary differs) with this receipt. |
 | DA | The tree rebuilt from the genesis OP_RETURN and S1's DA blob has S1's root. |
 
@@ -43,8 +43,8 @@ This folder holds the side system's state-transition program in Rust (`core/`), 
 |---|---|---|
 | Settler | A watcher with no operator key, K blocks after the request | The same watcher, `T_op` blocks after S2 |
 | Pays | Carol's whole balance, 50,000 sats, to Carol's L1 address | Alice's whole balance, 150,000 sats, to Alice's L1 address |
-| Proof | 408,489 cycles, 1 segment, **134.1 s** wall, peak memory 5.3 GB | 427,893 cycles, 1 segment, **179.4 s** wall, peak memory 5.0 GB |
-| Settlement | **286,293 WU**. 1,563,508,936 of 2,859,630,000 varops (54.7%). Mined at height 119 under standard policy | **286,310 WU**. 1,563,475,832 of 2,859,800,000 varops (54.7%). Mined at height 122 under standard policy |
+| Proof | 407,306 cycles, 1 segment, **154.2 s** wall, peak memory 5.3 GB | 420,973 cycles, 1 segment, **97.9 s** wall, peak memory 5.3 GB |
+| Settlement | **286,293 WU**. 1,563,524,182 of 2,859,630,000 varops (54.7%). Mined at height 119 under standard policy | **286,310 WU**. 1,563,587,228 of 2,859,800,000 varops (54.7%). Mined at height 122 under standard policy |
 | Too early | Refused, non-BIP68-final: the request is younger than K | Refused, non-BIP68-final: the head is younger than `T_op` |
 
 The watcher rebuilds the tree from what the node serves: genesis's OP_RETURN and the DA item in each settlement's witness. After S3 the same replay gives S3's root.
