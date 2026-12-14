@@ -11,22 +11,28 @@ once it is `K` blocks old (`settle_forced`). A one-segment batch proves in ≈ 9
 
 ## Branch `scale`
 
-Branch `main` plus the scalability work, ported from gsr-bridge's `scale-monolith` branch (the earlier all-in-one
-layout). The `gsr-bridge/` submodule tracks gsr-bridge's `scale` branch, which holds the bridge's part (the shared
-verifier). `git diff main..scale` shows the whole difference.
+Branch `main` plus the scalability work. The `gsr-bridge/` submodule tracks gsr-bridge's `scale` branch, which holds
+the bridge's part (the shared verifier transaction); the prover and the verifier are `main`'s. `git diff main..scale`
+shows the whole difference.
 
-| Change (monolith commit) | Measured on this branch (`rollup/measure/compact_rollup.py` → `measurements/compact_rollup.json`) |
+| Change | Measured on this branch |
 |---|---|
-| The guest takes only the touched part of the tree; requests name their account, 179 B (Q12, 3616e72) | An empty batch is 35,916 cycles at 1k, 16k or 100k accounts (`main`: 54,300 cycles per account in the tree) |
-| Diff-encoded DA (Q5, 025b7e8) | 5.59 WU per changed existing account, 36.96 per new one (`main`: 49) |
-| Batch signature check (9c95028), then two cycle passes (cd09afb, 36f6269) | 31,894 cycles per transfer in a batch of 1,024 (`main`: 379,276) |
+| The guest takes only the touched part of the tree; a request names its account (`idx`, 211 B) | An empty batch is 35,916 cycles at 1k, 16k or 100k accounts (`main`: 54,300 cycles per account in the tree) (`rollup/measure/compact_rollup.py` → `measurements/compact_rollup.json`) |
+| Diff-encoded on-chain data | 5.59 WU per changed existing account, 36.96 per new one (`main`: 49) |
+| Batch signature check in the guest, then two passes over its cycle count | 31,894 cycles per transfer in a batch of 1,024 (`main`: 379,276) |
+| Shared verifier transaction V (gsr-bridge `scale`, SPEC §5.1): the aggregation guest `aggregate.rs`, `bridge-host agg-prove`, `program_id` = the image ID | Real proofs on regtest (`rollup/zkproof/regtest_shared.py` → `measurements/zkproof_shared.json`): one V of 282,728 WU certifies the batches of two bridges, whose settlements weigh 6,739 and 5,845 WU; all mined. At 32 claims per V, the first batch costs 17,168 WU instead of 286,805 (derived, [rollup/zkproof/](rollup/zkproof/README.md)) |
 
-At the consensus limit, one settlement filling a 4 MWU block carries 329,178 transfers between existing accounts
-(12.2 WU each, derived from the measured DA sizes; the block-sized settlement itself passes gsr consensus with the
-stand-in, 3,683,380 WU + 306,605 for the verifier). The guest's image ID is `39e4ff42…`, the same as the
-monolith's final guest, and `difftest.py` passes 51/51. Not redone here: real proofs (the zkproof results are
-`main`'s). Still to port, as bridge changes on gsr-bridge `scale`: the verifier shared by several settlements
-(Q13, Q14) and 256 deposits and requests per settlement (Q9).
+With its own verifier a settlement weighs about what it does on `main`: S1 286,805 WU (`main`: 286,799),
+`settle_forced` and `settle_any` 286,298 WU each (286,293 and 286,310), with real receipts, all mined on regtest. At the consensus limit, one settlement
+filling a 4 MWU block carries 331,405 transfers between existing accounts (12.1 WU each, derived from the
+measured sizes of the on-chain data; the block-sized settlement itself passes gsr consensus with the stand-in,
+3,708,662 WU + 281,341 for the verifier). The guest's image ID is `40f02781…` and `difftest.py`
+passes 51/51.
+
+Not on this branch: the final proof with fewer queries (18 at inverse rate 16, 26-byte digests; the verifier then
+added 168,623 WU) and proving on the Apple GPU. Both ran on a patched prover and a verifier generator kept here, and
+are at tag `archive/scale-own-verifier`. A smaller proof now belongs in gsr-stark-verifier (its `proof-size` branch).
+Still to port, as a bridge change on gsr-bridge `scale`: 256 deposits and requests per settlement.
 
 ## The rollup's side of the interface
 
@@ -35,7 +41,7 @@ monolith's final guest, and `difftest.py` passes 51/51. Not redone here: real pr
 | State | Merkle-sum tree of depth `D` (8 in the prototype, 24 for production); `root` in the head state is its root |
 | Leaf, node | `leaf(pk, bal, nonce) = H(00 ‖ pk(32) ‖ bal u64 ‖ nonce u32)`, `EMPTY = leaf(0^32, 0, 0)`; `node(L, R, sL, sR) = H(01 ‖ L ‖ R ‖ sL u64 ‖ sR u64)`; account index = path bits, LSB = level 0 |
 | Deposit `recipient` | The account key credited (a new account if it has none) |
-| Request (`REQ_LEN = 207`) | `bid ‖ refund_h ‖ pk ‖ amount u64 ‖ nonce u32 ‖ dest_len u8 ‖ dest_spk(34, zero-padded) ‖ l2sig(64)`. `refund_h` is the bridge's field: the SHA-256 of the scriptPubKey the bond goes back to if nobody settles the request (gsr-bridge D-43; `make_request` uses `dest_spk`). `pk` is the account key; `l2sig` is its BIP 340 signature over `H("gsr-bridge/v1/request" ‖ req[0:143])` |
+| Request (`REQ_LEN = 211`) | `bid ‖ refund_h ‖ pk ‖ amount u64 ‖ nonce u32 ‖ dest_len u8 ‖ dest_spk(34, zero-padded) ‖ l2sig(64) ‖ idx u32`. `refund_h` is the bridge's field: the SHA-256 of the scriptPubKey the bond goes back to if nobody settles the request (gsr-bridge D-43; `make_request` uses `dest_spk`). `pk` is the account key; `l2sig` is its BIP 340 signature over `H("gsr-bridge/v1/request" ‖ req[0:143])`; `idx` is the account it debits (not signed; the request UTXO commits to it) |
 | Transfers, withdrawals | Signed L2 messages the operator batches (`ledger.transfer_msg`, `ledger.withdraw_msg`), with account nonces |
 | DA blob | Every changed leaf, ascending: `varint(count) ‖ (varint(index delta) ‖ varint(nonce delta << 1 ‖ new) ‖ pk if new ‖ varint(bal))*` (LEB128 varints); an existing account costs a few bytes, a new one adds its 32 B key; the genesis OP_RETURN carries the initial leaves in the same format |
 | Beneficiary | The account credited with the request bonds of the batch |

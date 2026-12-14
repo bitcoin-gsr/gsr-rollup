@@ -1,6 +1,6 @@
 {
  "label": "guest cycles measured (bridge-host exec); DA measured (program output) and S weights measured (gsr consensus, stand-in verifier); hours, machines and transfers per block derived",
- "image_id": "39e4ff42f8a5a72c14003a7a983eab5317da97e9a2470f28af3e5f39d5e00df5",
+ "image_id": "40f027818d58ee1efc7c86e042fe628aa969fec70fdedaa1ea10627e33744694",
  "cycles_measured": [
   {
    "case": "D24_N1000_empty",
@@ -112,9 +112,9 @@
   },
   {
    "case": "D24_N16000_request8",
-   "cycles_user": 2296238,
+   "cycles_user": 2290602,
    "segments": 3,
-   "input_bytes": 2758
+   "input_bytes": 3014
   },
   {
    "case": "D24_N16000_deposit32",
@@ -124,9 +124,9 @@
   },
   {
    "case": "D24_N16000_request32",
-   "cycles_user": 8943418,
+   "cycles_user": 8925283,
    "segments": 10,
-   "input_bytes": 9268
+   "input_bytes": 10292
   },
   {
    "case": "D24_N16000_batch16",
@@ -166,7 +166,7 @@
   "transfer_new": 38216,
   "withdrawal": 34792,
   "deposit_new_key": 5694,
-  "request_honoured": 276966,
+  "request_honoured": 276445,
   "transfer_by_batch_size": {
    "16": 59170,
    "64": 43239,
@@ -264,32 +264,32 @@
   {
    "transfers_to_new_accounts": 1,
    "da_bytes": 42,
-   "weight": 3658,
-   "weight_minus_da": 3616
+   "weight": 3808,
+   "weight_minus_da": 3766
   },
   {
    "transfers_to_new_accounts": 10,
    "da_bytes": 381,
-   "weight": 3999,
-   "weight_minus_da": 3618
+   "weight": 4149,
+   "weight_minus_da": 3768
   },
   {
    "transfers_to_new_accounts": 50,
    "da_bytes": 1821,
-   "weight": 5439,
-   "weight_minus_da": 3618
+   "weight": 5589,
+   "weight_minus_da": 3768
   },
   {
    "transfers_to_new_accounts": 100,
    "da_bytes": 3621,
-   "weight": 7239,
-   "weight_minus_da": 3618
+   "weight": 7389,
+   "weight_minus_da": 3768
   },
   {
    "transfers_to_new_accounts": 300,
    "da_bytes": 10826,
-   "weight": 14444,
-   "weight_minus_da": 3618
+   "weight": 14594,
+   "weight_minus_da": 3768
   }
  ],
  "q5_before_after": {
@@ -322,19 +322,19 @@
  },
  "consensus_limit": {
   "block_sized_settlement": {
-   "da_bytes": 3818172,
-   "standin_weight": 3821380,
-   "standin_varops": 159092911,
-   "standin_budget": 38211000000,
+   "da_bytes": 3705118,
+   "standin_weight": 3708662,
+   "standin_varops": 154859824,
+   "standin_budget": 37083820000,
    "weight_with_real_verifier": 3990003
   },
-  "room_WU": 3818172,
-  "transfers_per_block_between_existing_accounts": 341518,
-  "transfers_per_second": 569,
-  "transfers_per_block_to_a_new_account": 88650,
-  "WU_per_transfer": 11.7,
-  "vs_base_layer_payments_per_block": 52.6,
-  "m4_pros_metal_to_prove_it_every_block": 697,
+  "room_WU": 3705118,
+  "transfers_per_block_between_existing_accounts": 331405,
+  "transfers_per_second": 552,
+  "transfers_per_block_to_a_new_account": 86025,
+  "WU_per_transfer": 12.1,
+  "vs_base_layer_payments_per_block": 51.0,
+  "m4_pros_metal_to_prove_it_every_block": 676,
   "note": "derived from the measured bytes per record at 1M accounts; a block's worth of changes is denser, so index gaps shrink and this is a lower bound on the DA side"
  }
 }

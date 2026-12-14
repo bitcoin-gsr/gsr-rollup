@@ -41,7 +41,7 @@ wallets stay, off-chain balances start over, and the old bridge's head stays on 
   with `bridge-host prove` in a background thread, CPU only, and puts the receipt's witness items into S
   (`verifier.proof_items`, as `zkproof/regtest_one_batch.py`). Measured in this UI: 25 s for one deposit, 54 s for one transfer. The
   Operator card shows a timer, and Alice and Bob keep transacting meanwhile into the next batch, which builds on the
-  batch being proven. A real S weighs about 285 kWU (284,843 WU empty plus 868 WU per deposit) and pays about 71k sats of fee at
+  batch being proven. A real S weighs about 285 kWU (284,882 WU empty plus 857 WU per deposit) and pays about 71k sats of fee at
   1 sat/vB. Two unconfirmed real settlements of one bridge exceed the mempool cluster limit (404 kWU), so a proven
   batch waits until the previous settlement has confirmed: mine a block when the card asks. If proving fails, the
   batch goes back in front of the queue and the error is shown. Inputs, receipts and prover logs are kept in
